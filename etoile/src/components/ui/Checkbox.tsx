@@ -17,6 +17,8 @@ export type CheckboxProps = {
   testID?: string;
 };
 
+const BOX = 22;
+
 /** Midnight checkbox (approved design: 29-components). */
 export function Checkbox({
   checked,
@@ -37,7 +39,9 @@ export function Checkbox({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ checked, disabled }}
       testID={testID}
-      style={styles.root}>
+      // Without a label the box stays compact in layouts; hitSlop keeps the 48 dp touch target.
+      hitSlop={label ? undefined : (theme.touchTarget - BOX) / 2}
+      style={[styles.root, label ? styles.withLabel : null]}>
       <View
         style={[
           styles.box,
@@ -57,16 +61,11 @@ export function Checkbox({
 }
 
 const useStyles = makeStyles((t) => ({
-  root: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: t.spacing.sm,
-    minHeight: t.touchTarget,
-    minWidth: t.touchTarget,
-  },
+  root: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  withLabel: { minHeight: t.touchTarget },
   box: {
-    width: 22,
-    height: 22,
+    width: BOX,
+    height: BOX,
     borderRadius: t.radius.sm,
     borderWidth: 1.5,
     borderColor: t.colors.text,

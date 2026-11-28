@@ -1,11 +1,18 @@
 import { SectionedScreen, type Section } from '@/features/shell/SectionedScreen';
 import { t } from '@/i18n';
 
-type StudioSection = 'projects' | 'notes' | 'journal' | 'ideas';
+type StudioSection = 'overview' | 'projects' | 'notes' | 'journal' | 'ideas';
 
 /** Studio: projects, notes, journal, ideas (SPEC §12) — Phase 3. */
 export function StudioScreen() {
   const sections: Section<StudioSection>[] = [
+    {
+      value: 'overview',
+      label: t('screens.studio.overview'),
+      title: t('screens.studio.overviewTitle'),
+      body: t('screens.studio.overviewBody'),
+      phase: 'Phase 3',
+    },
     {
       value: 'projects',
       label: t('screens.studio.projects'),

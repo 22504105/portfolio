@@ -1,11 +1,18 @@
 import { SectionedScreen, type Section } from '@/features/shell/SectionedScreen';
 import { t } from '@/i18n';
 
-type ProgressSection = 'goals' | 'habits' | 'finance' | 'reviews';
+type ProgressSection = 'overview' | 'goals' | 'habits' | 'finance' | 'reviews';
 
 /** Progress: goals, habits, finance, reviews (SPEC §13, §14) — Phases 4 and 5. */
 export function ProgressScreen() {
   const sections: Section<ProgressSection>[] = [
+    {
+      value: 'overview',
+      label: t('screens.progress.overview'),
+      title: t('screens.progress.overviewTitle'),
+      body: t('screens.progress.overviewBody'),
+      phase: 'Phase 4',
+    },
     {
       value: 'goals',
       label: t('screens.progress.goals'),

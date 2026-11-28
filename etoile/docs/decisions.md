@@ -60,10 +60,11 @@ phase so `expo-doctor` stays clean and nothing unused ships.
 All UI strings already live in `src/i18n/en.ts` and are read through `t(key, params)`. Phase 1b
 replaces the implementation with i18next (en + ru, plurals) behind the same signature.
 
-## D-007 — `android.package` = `com.etoile.planner` (PENDING OWNER CONFIRMATION)
+## D-007 — `android.package` = `com.evgeniy.etoile` (2026-11-28)
 
-Proposed by the spec. Permanent once an APK is installed. Set in `app.config.ts`; must be confirmed
-before the first EAS/APK build (Phase 1c). Same value proposed for `ios.bundleIdentifier`.
+Chosen by the owner instead of the spec's proposal `com.etoile.planner` (the author does not own
+the `etoile` name). Permanent once an APK is installed — never change it. The same value is used for
+`ios.bundleIdentifier` (Phase 9 may revisit only the iOS id, before any iOS install).
 
 ## D-008 — Reanimated mock for Jest (2026-11-28)
 
@@ -107,3 +108,33 @@ manager (ships `ninja` 1.12.1), selected with `cmake.dir` in `android/local.prop
 `adjustsFontSizeToFit` shrank each tab label separately, so at 360 dp / 1.3× "TODAY" and "CALENDAR"
 had different sizes. `tabLabelSize()` computes one size for all labels from the slot width, the
 font scale and the longest label (12 sp → 10 sp, then truncation), unit-tested.
+
+## D-015 — Bottom sheet rises above the keyboard (2026-11-28)
+
+Checked on the emulator with a text field in the sheet: a React Native `Modal` window is not
+resized for the keyboard on Android edge-to-edge, so the keyboard covered the whole sheet. The sheet
+now listens to keyboard show/hide and pads its bottom by the space the keyboard really covers
+(`screen height − keyboard screenY`; Android's reported height excludes the navigation bar under the
+keyboard). Verified: field and Save button fully visible above Gboard.
+
+## D-016 — Section tabs and an Overview section in Studio and Progress (2026-11-28)
+
+The approved screens (10-studio-overview, 17-progress-overview) switch sections with a scrolling row
+of plain labels (selected = Rosewood Deep pill) and start with "Overview". `SectionTabs` implements
+that; `SegmentedControl` stays for short fixed choices (calendar Month / Week / Day). Overview pages
+are "In development" until Phases 3 and 4.
+
+## D-017 — Development-only component gallery (2026-11-28)
+
+`/dev/components` (redirects to Today in release builds) shows the components for comparison with
+29-components and hosts a bottom sheet with a text field for the keyboard check. No user data.
+
+## D-018 — Native splash = ÉTOILE ✦ wordmark; no black screen in release (2026-11-28)
+
+Checked by recording a cold start of a release build (bundle embedded) frame by frame: launcher →
+cream splash → Today, no black frame. The black screen seen earlier happens only in development
+builds while the JS bundle downloads from Metro. The template's placeholder splash icon was replaced
+with the wordmark from 02-splash (`assets/images/splash-wordmark*.png`, light and dark), sized to stay
+inside Android 12's circular splash-icon mask (`imageWidth: 240`). The root layout keeps the native
+splash until both font families are loaded (`preventAutoHideAsync` → `hideAsync`). The launcher icon
+is still the template placeholder until Phase 8 (spec §23).

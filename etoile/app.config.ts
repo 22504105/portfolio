@@ -4,11 +4,11 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  * App identity (SPEC §20.1).
  *
  * `android.package` is PERMANENT once the first APK is installed: changing it creates a
- * different app and the user loses local data. The value below is the proposal from the
- * spec and is awaiting the owner's confirmation (see docs/decisions.md, D-007).
+ * different app and the user loses local data. Confirmed by the owner on 2026-11-28
+ * (docs/decisions.md, D-007). Never change it.
  */
-const ANDROID_PACKAGE = 'com.etoile.planner';
-const IOS_BUNDLE_IDENTIFIER = 'com.etoile.planner';
+const ANDROID_PACKAGE = 'com.evgeniy.etoile';
+const IOS_BUNDLE_IDENTIFIER = 'com.evgeniy.etoile';
 
 const appEnv = process.env.EXPO_PUBLIC_APP_ENV ?? 'development';
 
@@ -44,10 +44,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
+        // ÉTOILE ✦ wordmark (approved design 02-splash), sized to stay inside Android 12's
+        // circular splash-icon mask. Tagline and motion belong to the JS splash (Phase 8).
         backgroundColor: '#FFF7E6',
-        image: './assets/images/splash-icon.png',
-        imageWidth: 96,
-        dark: { backgroundColor: '#1C232B', image: './assets/images/splash-icon.png' },
+        image: './assets/images/splash-wordmark.png',
+        imageWidth: 240,
+        dark: { backgroundColor: '#1C232B', image: './assets/images/splash-wordmark-dark.png' },
       },
     ],
     '@react-native-community/datetimepicker',

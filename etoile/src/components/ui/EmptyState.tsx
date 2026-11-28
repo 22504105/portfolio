@@ -22,7 +22,7 @@ export function EmptyState({ title, body, action, testID }: EmptyStateProps) {
         {title}
       </Text>
       {body ? (
-        <Text variant="body" color="textSecondary" align="center">
+        <Text variant="body" color="textSecondary" align="center" style={styles.body}>
           {body}
         </Text>
       ) : null}
@@ -46,6 +46,8 @@ const useStyles = makeStyles((t) => ({
     paddingVertical: t.spacing.xxl,
     paddingHorizontal: t.spacing.xl,
   },
-  title: { fontFamily: t.typography.display.fontFamily },
+  // Full width: Android under-measures italic text in a centred column and clips the last word.
+  title: { fontFamily: t.typography.display.fontFamily, alignSelf: 'stretch' },
+  body: { alignSelf: 'stretch' },
   action: { alignSelf: 'center', marginTop: t.spacing.xs },
 }));

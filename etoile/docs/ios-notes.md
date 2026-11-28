@@ -15,4 +15,4 @@ Things known to need attention on iPhone. Android is the only tested platform un
   (Phase 1c) and check it feels right on iPhone.
 - **Fonts**: both families are loaded with `expo-font` at runtime; consider embedding them with
   the `expo-font` config plugin for a faster first frame on both platforms.
-- **Bundle identifier**: `com.etoile.planner` proposed (same as Android), pending confirmation.
+- **Bundle identifier**: `com.evgeniy.etoile` (same as Android, D-007).

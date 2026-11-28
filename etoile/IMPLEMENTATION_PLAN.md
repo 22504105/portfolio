@@ -20,7 +20,7 @@ One phase at a time; each phase ends with a report and a stop for review.
 - [x] Navigation shell: 4 tabs + centred "+", quick-create sheet (10 items → "In development" forms),
       profile and search from the header, editorial "In development" destinations
 - [x] App identity in `app.config.ts`, `eas.json`, `.env.example`, `.gitignore`
-- [ ] Owner confirms `android.package` = `com.etoile.planner` (D-007) — before the first APK
+- [x] Owner confirmed `android.package` = `com.evgeniy.etoile` (D-007)
 
 ## Phase 1b — Data layer
 

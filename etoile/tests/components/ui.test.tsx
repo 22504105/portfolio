@@ -10,6 +10,7 @@ import {
   EmptyState,
   ErrorState,
   ProgressRing,
+  SectionTabs,
   SegmentedControl,
   SyncStatusBadge,
   Text,
@@ -193,5 +194,25 @@ describe('BottomSheet', () => {
       </BottomSheet>,
     );
     expect(screen.queryByText('Create')).toBeNull();
+  });
+});
+
+describe('SectionTabs', () => {
+  it('marks the selected tab and switches sections', async () => {
+    const onChange = jest.fn();
+    await renderThemed(
+      <SectionTabs
+        accessibilityLabel="Studio sections"
+        tabs={[
+          { value: 'overview', label: 'Overview' },
+          { value: 'projects', label: 'Projects' },
+        ]}
+        value="overview"
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByRole('tab', { name: 'Overview' })).toBeSelected();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Projects' }));
+    expect(onChange).toHaveBeenCalledWith('projects');
   });
 });

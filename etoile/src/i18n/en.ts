@@ -59,6 +59,9 @@ export const en = {
     studio: {
       eyebrow: 'Studio',
       sections: 'Studio sections',
+      overview: 'Overview',
+      overviewTitle: 'Make something meaningful',
+      overviewBody: 'Active projects, upcoming deadlines and your latest notes at a glance.',
       projects: 'Projects',
       notes: 'Notes',
       journal: 'Journal',
@@ -75,6 +78,9 @@ export const en = {
     progress: {
       eyebrow: 'Progress',
       sections: 'Progress sections',
+      overview: 'Overview',
+      overviewTitle: 'Becoming who you want to be',
+      overviewBody: 'Goals, this week’s habits, achievements and the month at a glance.',
       goals: 'Goals',
       habits: 'Habits',
       finance: 'Finance',

@@ -16,8 +16,8 @@ are the visual reference; this file records where the app deliberately differs f
 
 Text, Button (primary / secondary / ghost / quiet / destructive), IconButton (plain / outline / primary
 square), TextField (underlined), SearchField, Select, CategoryPicker, DateField, TimeField,
-Checkbox (square / round task circle), Switch, ProgressRing, ProgressBar, Card, EditorialHeader,
-SectionHeader, ListRow, Chip, SegmentedControl, EntityMarker, BottomSheet, Dialog / ConfirmDialog,
+Checkbox (square / round task circle; 48 dp touch target via hitSlop), Switch, ProgressRing, ProgressBar, Card, EditorialHeader,
+SectionHeader, ListRow, Chip, SectionTabs (Studio / Progress), SegmentedControl (short fixed choices), EntityMarker, BottomSheet, Dialog / ConfirmDialog,
 Toast (+ Undo), Skeleton (respects reduce motion), EmptyState, ErrorState, SyncStatusBadge, FAB.
 
 Layout: AppHeader (wordmark · search · avatar), TabBar (5 slots, ✦ on the active tab), TopBar,
@@ -32,6 +32,12 @@ Screen, QuickCreateSheet, InDevelopment.
 | DS-3 | Tab bar labels           | fixed size                                                                             | One shared size for all labels, 12 → 10 sp, then truncate (`tabLabelSize`)                     | Spec §8: labels never wrap; per-label shrinking made tabs uneven at 360 dp / 1.3×.                                                                                           |
 | DS-5 | Quick-create labels      | one line                                                                               | Up to two lines                                                                                | "Journal entry" (and Russian labels) truncated at 360 dp / 1.3×.                                                                                                             |
 | DS-4 | Placeholder screens      | —                                                                                      | Editorial "In development" page with phase, no fake data                                       | Spec §3.1.                                                                                                                                                                   |
+
+## Android text measurement
+
+Centred italic serif text (EmptyState, ErrorState titles) must stretch to the full width: in a
+centred column Android under-measures the italic glyphs and clips the last word ("No projects
+yet" rendered as "No projects").
 
 ## Known mock-up flaws (follow the spec, not the picture)
 

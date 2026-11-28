@@ -21,11 +21,11 @@ export function ErrorState({ title, body, onRetry, testID }: ErrorStateProps) {
   return (
     <View style={styles.root} testID={testID} accessibilityRole="alert">
       <CircleAlert size={theme.iconSize.lg} color={theme.colors.error} strokeWidth={1.5} />
-      <Text variant="title" align="center">
+      <Text variant="title" align="center" style={styles.text}>
         {title}
       </Text>
       {body ? (
-        <Text variant="body" color="textSecondary" align="center">
+        <Text variant="body" color="textSecondary" align="center" style={styles.text}>
           {body}
         </Text>
       ) : null}
@@ -45,4 +45,5 @@ export function ErrorState({ title, body, onRetry, testID }: ErrorStateProps) {
 const useStyles = makeStyles((t) => ({
   root: { alignItems: 'center', gap: t.spacing.sm, padding: t.spacing.xl },
   action: { alignSelf: 'center', marginTop: t.spacing.xs },
+  text: { alignSelf: 'stretch' },
 }));

@@ -17,6 +17,7 @@ export { ProgressBar, type ProgressBarProps } from './ProgressBar';
 export { ProgressRing, type ProgressRingProps } from './ProgressRing';
 export { SearchField, type SearchFieldProps } from './SearchField';
 export { SectionHeader, type SectionHeaderProps } from './SectionHeader';
+export { SectionTabs, type SectionTabsProps } from './SectionTabs';
 export { SegmentedControl, type SegmentedControlProps } from './SegmentedControl';
 export { Select, type SelectOption, type SelectProps } from './Select';
 export { Skeleton, type SkeletonProps } from './Skeleton';

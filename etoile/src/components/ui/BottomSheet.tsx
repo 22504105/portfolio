@@ -1,5 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import {
+  Dimensions,
+  Keyboard,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   ReduceMotion,
@@ -45,6 +54,7 @@ export function BottomSheet({ open, onClose, title, children, testID }: BottomSh
   if (open && !visible) setVisible(true);
   const offset = useSharedValue(windowHeight);
   const duration = theme.motion.slow;
+  const keyboardHeight = useKeyboardHeight(visible);
 
   useEffect(() => {
     const timing = { duration, reduceMotion: ReduceMotion.System };
@@ -95,7 +105,13 @@ export function BottomSheet({ open, onClose, title, children, testID }: BottomSh
           />
         </Animated.View>
         <Animated.View
-          style={[styles.sheet, { paddingBottom: insets.bottom + theme.spacing.md }, sheetStyle]}
+          style={[
+            styles.sheet,
+            // Above the keyboard when it is open (a Modal window is not resized on Android
+            // edge-to-edge), otherwise above the gesture / navigation bar.
+            { paddingBottom: (keyboardHeight || insets.bottom) + theme.spacing.md },
+            sheetStyle,
+          ]}
           accessibilityViewIsModal
           testID={testID}>
           <GestureDetector gesture={pan}>
@@ -113,6 +129,29 @@ export function BottomSheet({ open, onClose, title, children, testID }: BottomSh
       </GestureHandlerRootView>
     </Modal>
   );
+}
+
+/** Height of the on-screen keyboard while `active`, 0 when hidden. */
+function useKeyboardHeight(active: boolean): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const show = Keyboard.addListener(showEvent, (e) => {
+      // Android reports the height without the navigation bar under the keyboard; the distance
+      // from the keyboard's top edge to the bottom of the screen is the space it really covers.
+      const fromTop = Dimensions.get('screen').height - e.endCoordinates.screenY;
+      setHeight(Math.max(e.endCoordinates.height, fromTop));
+    });
+    const hide = Keyboard.addListener(hideEvent, () => setHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+      setHeight(0);
+    };
+  }, [active]);
+  return height;
 }
 
 const useStyles = makeStyles((t) => ({

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { InDevelopment } from '@/components/layout/InDevelopment';
 import { Screen } from '@/components/layout/Screen';
-import { SegmentedControl } from '@/components/ui';
+import { SectionTabs } from '@/components/ui';
 
 export type Section<V extends string> = {
   value: V;
@@ -14,7 +14,7 @@ export type Section<V extends string> = {
 };
 
 /**
- * Tab screen with a segmented control at the top (Studio, Progress — SPEC §8). Each section is
+ * Tab screen with section tabs at the top (Studio, Progress — SPEC §8). Each section is
  * an honest "In development" page until its phase ships.
  */
 export function SectionedScreen<V extends string>({
@@ -32,8 +32,8 @@ export function SectionedScreen<V extends string>({
   const section = sections.find((s) => s.value === active) ?? sections[0];
   return (
     <Screen header={<AppHeader />} testID={testID}>
-      <SegmentedControl
-        segments={sections}
+      <SectionTabs
+        tabs={sections}
         value={active}
         onChange={setActive}
         accessibilityLabel={sectionsLabel}
