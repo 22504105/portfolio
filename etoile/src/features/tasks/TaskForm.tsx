@@ -18,6 +18,7 @@ import {
 import { useRepositories } from '@/db/DatabaseProvider';
 import { usePreferences } from '@/db/hooks';
 import { useCategories } from '@/db/live';
+import { useRepoQuery } from '@/db/useRepoQuery';
 import type { Task } from '@/db/repositories';
 import { RecurrencePicker } from '@/features/recurrence/RecurrencePicker';
 import { PRIORITIES } from '@/db/schema/planner';
@@ -53,14 +54,21 @@ const fromHhmm = (hhmm: string) => {
  * description. Subtasks are edited on the task's details screen; the project link arrives with
  * Phase 3 and reminders with Phase 7 (SPEC §16) — nothing is shown before it works.
  */
-export function TaskForm({ params, task }: { params: { date?: string }; task?: Task }) {
+export function TaskForm({
+  params,
+  task,
+}: {
+  params: { date?: string; projectId?: string };
+  task?: Task;
+}) {
   'use no memo'; // react-hook-form keeps mutable state; opt out of the React Compiler here.
   const styles = useStyles();
   const repos = useRepositories();
   const toast = useToast();
   const preferences = usePreferences();
   const categories = useCategories('task') ?? [];
-  const [more, setMore] = useState(false);
+  const projects = useRepoQuery(['projects'], (r) => r.projects.list(), []);
+  const [more, setMore] = useState(!!params.projectId);
   const timeFormat = (preferences?.timeFormat ?? '24h') as '24h' | '12h';
 
   const { control, handleSubmit, setValue, formState } = useForm<TaskFormValues>({
@@ -290,6 +298,24 @@ export function TaskForm({ params, task }: { params: { date?: string }; task?: T
                     ))}
                   </View>
                 </View>
+              )}
+            />
+          ) : null}
+          {projects.length ? (
+            <Controller
+              control={control}
+              name="projectId"
+              render={({ field }) => (
+                <Select<string>
+                  label={t('studio.project')}
+                  value={field.value ?? 'none'}
+                  options={[
+                    { value: 'none', label: t('studio.noProject') },
+                    ...projects.map((p) => ({ value: p.id, label: p.name })),
+                  ]}
+                  onChange={(v) => field.onChange(v === 'none' ? null : v)}
+                  testID="task-project"
+                />
               )}
             />
           ) : null}

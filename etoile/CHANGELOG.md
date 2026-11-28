@@ -2,6 +2,20 @@
 
 ## 0.1.0 — unreleased
 
+### Phase 3 — Studio
+
+- Studio with Overview, Projects, Notes, Journal and Ideas.
+- Projects: cover colour and category, status, deadline (shown in the calendar), progress from tasks
+  or milestones; a workspace with next tasks, a task list (drag to reorder) and a simple board,
+  milestones, linked notes and images.
+- Notes: Markdown with a formatting toolbar, a reading mode with tappable checklists, autosave with
+  a visible status, pin, archive, duplicate, delete with Undo, tags, sorting, search, project link.
+- Journal: entries with date, mood and tags, read in the diary type; search and filters; previews can
+  be hidden.
+- Ideas: quick capture with a type; turn an idea into a note, a task or a project in one tap.
+- Images can be attached to notes, journal entries and projects (kept on the phone).
+- Today: the quick note field now saves straight into your notes.
+
 ### Phase 2 — calendar and planner
 
 - Calendar: month grid with markers and the selected day's agenda, a week timeline with all seven

@@ -3,7 +3,7 @@ import { addMinutesIso, isoToHhmm, localToIso } from '@/domain/time';
 import type { TaskInput, TaskFormValues } from '@/validation';
 
 export function defaultTaskForm(
-  params: { date?: string },
+  params: { date?: string; projectId?: string },
   defaultPriority: TaskFormValues['priority'],
 ): TaskFormValues {
   return {
@@ -16,6 +16,7 @@ export function defaultTaskForm(
     categoryId: null,
     description: '',
     rrule: null,
+    projectId: params.projectId ?? null,
   };
 }
 
@@ -30,6 +31,7 @@ export function taskToForm(
     categoryId: string | null;
     description: string | null;
     rrule: string | null;
+    projectId: string | null;
   },
   today: Day,
 ): TaskFormValues {
@@ -51,6 +53,7 @@ export function taskToForm(
     categoryId: task.categoryId,
     description: task.description ?? '',
     rrule: task.rrule,
+    projectId: task.projectId,
   };
 }
 
@@ -88,6 +91,7 @@ export function taskFormToInput(values: TaskFormValues, today: Day, sortOrder: n
     durationMinutes: values.durationMinutes,
     categoryId: values.categoryId,
     rrule: date ? values.rrule : null,
+    projectId: values.projectId,
     sortOrder,
   };
 }

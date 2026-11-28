@@ -85,19 +85,20 @@ migration never drops user data without an explicit data-preserving step. The ba
 
 ## Code map
 
-| Path                          | What                                                           |
-| ----------------------------- | -------------------------------------------------------------- |
-| `src/db/schema/*`             | Drizzle tables (common columns in `common.ts`)                 |
-| `src/db/migrations/sql`       | drizzle-kit SQL + journal (generated)                          |
-| `src/db/migrations/bundle.ts` | the same SQL as a TS module for Metro (generated)              |
-| `src/db/migrate.ts`           | runs pending migrations in one transaction                     |
-| `src/db/client.ts`            | opens the owner's file, WAL + foreign keys, migrates           |
-| `src/db/DatabaseProvider.tsx` | current file + repositories; switching owner remounts the tree |
-| `src/db/repositories/*`       | the only write path: Zod → row + outbox in one transaction     |
-| `src/db/hooks.ts`             | live queries (`usePreferences`)                                |
-| `src/db/live.ts`              | live single-table reads for screens (tasks, habits, …)         |
-| `src/db/useRepoQuery.ts`      | live multi-table reads through repositories (calendar, D-032)  |
-| `src/services/backup.ts`      | JSON backup: export, validation, transactional restore (D-033) |
+| Path                            | What                                                           |
+| ------------------------------- | -------------------------------------------------------------- |
+| `src/db/schema/*`               | Drizzle tables (common columns in `common.ts`)                 |
+| `src/db/migrations/sql`         | drizzle-kit SQL + journal (generated)                          |
+| `src/db/migrations/bundle.ts`   | the same SQL as a TS module for Metro (generated)              |
+| `src/db/migrate.ts`             | runs pending migrations in one transaction                     |
+| `src/db/client.ts`              | opens the owner's file, WAL + foreign keys, migrates           |
+| `src/db/DatabaseProvider.tsx`   | current file + repositories; switching owner remounts the tree |
+| `src/db/repositories/*`         | the only write path: Zod → row + outbox in one transaction     |
+| `src/db/hooks.ts`               | live queries (`usePreferences`)                                |
+| `src/db/live.ts`                | live single-table reads for screens (tasks, habits, …)         |
+| `src/db/useRepoQuery.ts`        | live multi-table reads through repositories (calendar, D-032)  |
+| `src/services/backup.ts`        | JSON backup: export, validation, transactional restore (D-033) |
+| `src/db/repositories/studio.ts` | projects, milestones, notes, journal, tags, ideas, attachments |
 
 ## Repository contract
 

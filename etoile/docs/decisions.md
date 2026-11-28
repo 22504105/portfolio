@@ -306,3 +306,36 @@ historical offset while Hermes' `Date` used today's +3. Wall times (`formatClock
 `timeZone: 'UTC'`, so no zone rule can shift them; time pickers build their `Date` on today's date.
 Instants (event and task times) still format in the device zone. Date formatting lives in
 `src/features/calendar/dateFormat.ts` (no navigation imports, safe for any module).
+
+## D-036 — Notes: Markdown in a plain TextInput, autosave controller (2026-11-28)
+
+- Editor (spec §5.7): multiline `TextInput` + toolbar (`applyFormat` in `src/domain/markdown.ts`):
+  bold / italic wrap or unwrap the selection; heading, bullet, numbered and checklist set, replace or
+  remove the prefix of every selected line; Enter at the end of a list item continues the list, Enter
+  on an empty item ends it. Read mode parses the same subset and makes `- [ ]` items tappable.
+- Found on the emulator: tapping a toolbar button while Gboard is still composing a word lost the
+  change (the keyboard re-sent the word over it). The toolbar now blurs the input first (which
+  commits the composition) and applies the format a moment later to the committed text.
+- Autosave (spec §12.2): `createAutosaver` (pure, tested with fake timers) debounces 800 ms and saves
+  at once on flush; `useAutosave` flushes on screen blur, app background and unmount. A failed save
+  keeps the text and retries. A note or journal entry left empty is removed when you leave it, so
+  "New note" never leaves blank rows behind. A late save after delete does not resurrect the row.
+
+## D-037 — Studio details (2026-11-28)
+
+- Project tasks are ordinary `tasks` rows with `project_id` (spec §12.1); the task form gets a project
+  picker. The simple board groups tasks by status (To do / In progress / Completed); a card moves to
+  the neighbouring column with its ‹ › buttons, and the list view reorders by drag (D-004). Dragging
+  cards between columns is not implemented: the buttons are exact and accessible.
+- Project categories: the spec defaults are created the first time the project form opens and the
+  user has no project categories (onboarding interests may already have created some).
+- Tags are shared by notes and journal entries (one `tags` table), matched case-insensitively and
+  sorted alphabetically in code (SQLite sorts by byte value).
+- Idea conversion creates the note / task (Inbox) / project, links it and archives the idea in one
+  repository call; converting again returns the existing link (no duplicates).
+- Attachments: images from the system photo picker (no storage permission on Android 13+) are copied
+  to `documents/attachments/<uuid>.<ext>`; rows store the local URI. Removing an attachment is a soft
+  delete with Undo; the file stays on disk until a cleanup pass (Phase 8) and upload comes with
+  Phase 6. JSON backups (D-033) contain the attachment rows, not the image files.
+- Journal "hide previews" is the existing `user_preferences.hide_journal_previews`; the journal lock
+  arrives with app lock in Phase 7.
