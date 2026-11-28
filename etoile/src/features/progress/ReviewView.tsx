@@ -8,6 +8,7 @@ import { usePreferences } from '@/db/hooks';
 import { useRepoQuery } from '@/db/useRepoQuery';
 import { dayBounds } from '@/domain/calendar';
 import { addDays, localDay } from '@/domain/dates';
+import { totalsByCurrency } from '@/domain/finance';
 import { completionRate } from '@/domain/habits';
 import {
   combinedRate,
@@ -18,6 +19,7 @@ import {
   type PeriodKind,
 } from '@/domain/reviews';
 import { formatDay, longDate } from '@/features/calendar/dateFormat';
+import { useMoney } from '@/features/finance/shared';
 import { MOODS } from '@/features/journal/JournalEntryScreen';
 import { t } from '@/i18n';
 import { makeStyles } from '@/theme';
@@ -25,7 +27,7 @@ import { makeStyles } from '@/theme';
 /**
  * Daily / weekly / monthly review (SPEC §13.3, approved design 21-weekly-review): completed tasks,
  * tasks per project, habit completion, goals achieved, upcoming deadlines and reflections from the
- * period — stored records only, no score. Money joins with Phase 5.
+ * period — stored records only, no score — and income / expenses / net per currency.
  */
 export function ReviewView() {
   const styles = useStyles();
@@ -36,9 +38,19 @@ export function ReviewView() {
   const [anchor, setAnchor] = useState(today);
   const range = periodRange(kind, anchor, weekStart);
   const zone = deviceTimeZone();
+  const { format } = useMoney();
 
   const data = useRepoQuery(
-    ['tasks', 'projects', 'habits', 'habit_logs', 'habit_pauses', 'goals', 'daily_reflections'],
+    [
+      'tasks',
+      'projects',
+      'habits',
+      'habit_logs',
+      'habit_pauses',
+      'goals',
+      'daily_reflections',
+      'transactions',
+    ],
     (r) => {
       const fromIso = new Date(dayBounds(range.from, zone).start).toISOString();
       const toIso = new Date(dayBounds(range.to, zone).end).toISOString();
@@ -69,6 +81,7 @@ export function ReviewView() {
         habitRate: combinedRate(habitRows.map((h) => h.rate)),
         goals: r.goals.completedBetween(fromIso, toIso),
         deadlines: r.deadlines.listBetween(today, addDays(today, 7)),
+        money: totalsByCurrency(r.transactions.list({ from: range.from, to: range.to }, 10_000)),
         reflections,
         mood: moodSummary(reflections),
       };
@@ -84,7 +97,11 @@ export function ReviewView() {
         : formatDay(range.from, { month: 'long', year: 'numeric' });
   const future = isFuturePeriod(range, today);
   const empty =
-    !data.tasks.length && !data.habitRows.length && !data.goals.length && !data.reflections.length;
+    !data.tasks.length &&
+    !data.habitRows.length &&
+    !data.goals.length &&
+    !data.reflections.length &&
+    !data.money.length;
 
   return (
     <View style={styles.root} testID="progress-reviews">
@@ -228,9 +245,22 @@ export function ReviewView() {
 
       <View style={styles.section}>
         <SectionHeader title={t('progress.money')} />
-        <Text variant="label" color="textSecondary">
-          ✦ {t('today.laterPhase', { phase: '5' })}
-        </Text>
+        {data.money.length ? (
+          data.money.map((m) => (
+            <Row
+              key={m.currency}
+              label={t('progress.moneyLine', {
+                income: format(m.income, m.currency),
+                expense: format(m.expense, m.currency),
+              })}
+              value={format(m.net, m.currency, { sign: 'always' })}
+            />
+          ))
+        ) : (
+          <Text variant="label" color="textSecondary">
+            {t('progress.noMoney')}
+          </Text>
+        )}
       </View>
     </View>
   );
