@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, isNull, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, isNotNull, isNull, lte } from 'drizzle-orm';
 
 import {
   habitInputSchema,
@@ -38,8 +38,22 @@ export function createHabitsRepo(ctx: RepoContext) {
     archive(id: string) {
       return updateSynced<Habit>(ctx, habits, id, { archivedAt: ctx.now() });
     },
+    unarchive(id: string) {
+      return updateSynced<Habit>(ctx, habits, id, { archivedAt: null });
+    },
     remove(id: string) {
       return softDeleteSynced(ctx, habits, id);
+    },
+    restore(id: string) {
+      return restoreSynced<Habit>(ctx, habits, id);
+    },
+    listArchived(): Habit[] {
+      return ctx.db
+        .select()
+        .from(habits)
+        .where(and(liveRows(ctx, habits), isNotNull(habits.archivedAt)))
+        .orderBy(asc(habits.name))
+        .all() as Habit[];
     },
     /** Active (not archived, not deleted) habits in creation order. */
     listActive(): Habit[] {

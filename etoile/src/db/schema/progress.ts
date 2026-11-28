@@ -34,6 +34,8 @@ export const goals = sqliteTable(
       .notNull()
       .default('active'),
     savingsGoalId: text('savings_goal_id').references(() => savingsGoals.id),
+    /** When the goal was marked completed (reviews, completed goals archive). */
+    completedAt: text('completed_at'),
   },
   (t) => [
     index('goals_user_target_idx').on(t.userId, t.targetDate),

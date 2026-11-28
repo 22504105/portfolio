@@ -6,6 +6,12 @@ import { createPreferencesRepo } from './preferences';
 import { createProfilesRepo } from './profiles';
 import { createDeadlinesRepo, createReflectionsRepo } from './planner';
 import {
+  createGoalMilestonesRepo,
+  createGoalsRepo,
+  createHabitPausesRepo,
+  createReviewsRepo,
+} from './progress';
+import {
   createAttachmentsRepo,
   createIdeasRepo,
   createJournalRepo,
@@ -24,6 +30,7 @@ export type { Profile } from './profiles';
 export type { Subtask, Task } from './tasks';
 export type { EditScope, EventException, EventRow } from './events';
 export type { Deadline, Reflection } from './planner';
+export type { Goal, GoalMilestone } from './progress';
 export type {
   Attachment,
   ConvertTarget,
@@ -54,6 +61,10 @@ export function createRepositories(ctx: RepoContext) {
     journal: createJournalRepo(ctx),
     ideas: createIdeasRepo(ctx),
     attachments: createAttachmentsRepo(ctx),
+    goals: createGoalsRepo(ctx),
+    goalMilestones: createGoalMilestonesRepo(ctx),
+    habitPauses: createHabitPausesRepo(ctx),
+    reviews: createReviewsRepo(ctx),
     habits: createHabitsRepo(ctx),
     habitLogs: createHabitLogsRepo(ctx),
   };

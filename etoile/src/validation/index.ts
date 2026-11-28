@@ -400,3 +400,37 @@ export const attachmentInputSchema = z.object({
   height: z.number().int().min(0).nullish(),
 });
 export type AttachmentInput = z.infer<typeof attachmentInputSchema>;
+
+/* Phase 4: goals and habit pauses. */
+
+export const GOAL_CATEGORY_VALUES = [
+  'personal',
+  'professional',
+  'academic',
+  'creative',
+  'financial',
+  'wellness',
+] as const;
+
+export const goalInputSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  description: optionalText,
+  category: z.enum(GOAL_CATEGORY_VALUES).optional(),
+  startDate: dayString.nullish(),
+  targetDate: dayString.nullish(),
+  motivation: z.string().max(5_000).nullish(),
+  progressMethod: z.enum(['manual', 'numeric', 'milestones']).optional(),
+  manualPercent: z.number().int().min(0).max(100).nullish(),
+  currentValue: z.number().min(0).max(1e12).nullish(),
+  targetValue: z.number().positive().max(1e12).nullish(),
+  unit: z.string().max(30).nullish(),
+});
+export type GoalInput = z.infer<typeof goalInputSchema>;
+export const goalPatchSchema = goalInputSchema.partial();
+
+export const goalMilestoneInputSchema = z.object({
+  goalId: id,
+  title: z.string().trim().min(1).max(300),
+  sortOrder: z.number().int().optional(),
+});
+export type GoalMilestoneInput = z.infer<typeof goalMilestoneInputSchema>;
