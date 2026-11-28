@@ -6,7 +6,8 @@ A local-first personal planner for Android: tasks, calendar, creative projects, 
 goals and habits, and manual finance — in a calm editorial design. Built with Expo (React Native)
 and TypeScript.
 
-**Status:** Phase 1a — project shell (theme, components, navigation). Product features arrive phase
+**Status:** Phase 1b — local data layer (SQLite, repositories, habit rules, en/ru) on top of the
+Phase 1a shell. Product features arrive phase
 by phase; see [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) and
 [`docs/requirements.md`](docs/requirements.md).
 
@@ -14,7 +15,8 @@ by phase; see [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) and
 
 Expo SDK 58 · React Native 0.88 · Expo Router · TypeScript (strict) · Reanimated 4 ·
 `@gorhom/bottom-sheet` · Lucide icons · Cormorant Garamond + Manrope · Jest + React Native Testing
-Library. Planned: SQLite + Drizzle (local data), i18next (en/ru), Supabase (optional sync).
+Library · SQLite (expo-sqlite) + Drizzle · Zod · i18next (en/ru). Planned: Supabase (optional
+sync).
 
 ## Commands (PowerShell)
 
@@ -26,6 +28,7 @@ npm run lint             # eslint .
 npm run format:check     # prettier --check .
 npm test                 # jest
 npm run export:android   # bundle check (npx expo export -p android)
+npm run db:generate      # after a schema change: SQL migration + bundle
 npm run android          # build + install a debug build on an emulator/phone
 ```
 

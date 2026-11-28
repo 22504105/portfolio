@@ -8,7 +8,7 @@ export type InDevelopmentProps = {
   eyebrow: string;
   title: string;
   body: string;
-  /** Roadmap phase, e.g. "Phase 2". */
+  /** Roadmap phase number, e.g. "2" or "1c". */
   phase: string;
   /** Smaller title when the screen already has its own large headline. */
   titleVariant?: 'display' | 'headline';

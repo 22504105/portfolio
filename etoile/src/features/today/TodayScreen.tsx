@@ -5,7 +5,7 @@ import { InDevelopment } from '@/components/layout/InDevelopment';
 import { Screen } from '@/components/layout/Screen';
 import { EditorialHeader } from '@/components/ui';
 import { dayPart, frenchEyebrow } from '@/domain/greeting';
-import { t } from '@/i18n';
+import { currentLocale, t } from '@/i18n';
 
 /** Re-render once a minute so the greeting follows the clock. */
 function useNow(intervalMs = 60_000): Date {
@@ -24,7 +24,7 @@ function useNow(intervalMs = 60_000): Date {
 export function TodayScreen() {
   const now = useNow();
   const part = dayPart(now.getHours());
-  const date = new Intl.DateTimeFormat(undefined, {
+  const date = new Intl.DateTimeFormat(currentLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -42,7 +42,7 @@ export function TodayScreen() {
         eyebrow={t('screens.today.eyebrow')}
         title={t('screens.today.title')}
         body={t('screens.today.body')}
-        phase="Phase 1c"
+        phase="1c"
         titleVariant="headline"
         showStar={false}
         testID="today-in-development"

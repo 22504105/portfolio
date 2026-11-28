@@ -5,7 +5,7 @@ import DateTimePicker, {
 import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
-import { t as translate } from '@/i18n';
+import { currentLocale, t as translate } from '@/i18n';
 import { makeStyles, useTheme } from '@/theme';
 
 import { Dialog } from './Dialog';
@@ -25,10 +25,14 @@ type BaseFieldProps = {
 
 function defaultFormat(mode: PickerMode, value: Date): string {
   return mode === 'date'
-    ? new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' }).format(
+    ? new Intl.DateTimeFormat(currentLocale(), {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+      }).format(value)
+    : new Intl.DateTimeFormat(currentLocale(), { hour: '2-digit', minute: '2-digit' }).format(
         value,
-      )
-    : new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(value);
+      );
 }
 
 /**

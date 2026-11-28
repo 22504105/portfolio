@@ -11,7 +11,7 @@ src/features/*      screens, hooks and components per module
 src/components/ui   design-system components (theme tokens only)
 src/components/layout  app chrome: header, tab bar, quick-create sheet, placeholders
 src/domain/         pure business logic, 100 % unit-tested (no React, no I/O)
-src/db/             Drizzle schema, migrations, repositories, per-user DB client   (Phase 1b)
+src/db/             Drizzle schema, migrations, repositories, per-user DB client
 src/sync/           outbox push / pull / conflicts                                  (Phase 6)
 src/services/       notifications, security, export, backup, supabase              (later)
 src/stores/         Zustand — UI state only, never persisted records
@@ -61,9 +61,10 @@ Root Stack (src/app/_layout.tsx)
 ```
 
 Root providers, outside in: GestureHandlerRootView → SafeAreaProvider → ThemeProvider →
-navigation ThemeProvider → ToastProvider → Stack (+ the quick-create sheet, an own `Modal`-based
+DatabaseProvider (opens the owner's file, runs migrations) → PreferencesBridge (applies stored theme
+and language, then hides the native splash) → navigation ThemeProvider → ToastProvider → Stack (+ the quick-create sheet, an own `Modal`-based
 bottom sheet — `docs/decisions.md` D-012). The native splash stays
-until both font families are loaded, so text never flashes in a fallback face.
+until the fonts are loaded and the stored preferences are applied.
 
 Deep links use the `etoile://` scheme (Expo Router maps routes automatically; detail routes such as
 `etoile://task/<id>` arrive with their screens).

@@ -12,6 +12,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { QuickCreateSheet } from '@/components/layout/QuickCreateSheet';
+import { DatabaseProvider } from '@/db/DatabaseProvider';
+import { PreferencesBridge } from '@/db/PreferencesBridge';
 import { ToastProvider } from '@/components/ui';
 import { ThemeProvider, useEtoileFonts, useTheme } from '@/theme';
 
@@ -64,18 +66,19 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useEtoileFonts();
   const ready = fontsLoaded || fontError !== null;
 
-  useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
-  }, [ready]);
-
-  // Keep the native splash until fonts are ready, so text never flashes in a fallback face.
+  // Keep the native splash until fonts are ready; PreferencesBridge hides it once the stored
+  // theme and language are applied, so the first frame already has the user's look.
   if (!ready) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <ThemedApp />
+          <DatabaseProvider>
+            <PreferencesBridge>
+              <ThemedApp />
+            </PreferencesBridge>
+          </DatabaseProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

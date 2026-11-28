@@ -1,6 +1,6 @@
 /**
- * English strings. Phase 1b moves this dictionary into i18next (en + ru, Russian plurals);
- * the keys stay the same, so screens do not change.
+ * English strings (source of truth for keys). Russian lives in ru.ts with the same keys;
+ * plural keys use i18next suffixes (_one, _other in English; _one, _few, _many, _other in Russian).
  */
 export const en = {
   brand: {
@@ -43,7 +43,7 @@ export const en = {
   inDevelopment: {
     badge: 'In development',
     note: 'This part of ÉTOILE is being built. Nothing here is saved yet.',
-    phase: 'Arrives in {{phase}}',
+    phase: 'Arrives in Phase {{phase}}',
   },
   screens: {
     today: {
@@ -103,7 +103,11 @@ export const en = {
       themeSystem: 'System',
       themeLight: 'Light',
       themeDark: 'Dark',
-      themeNote: 'Remembered for this session. Saved settings arrive with the local database.',
+      themeNote: 'Saved on this device.',
+      language: 'Language',
+      languageSystem: 'Device language',
+      languageEn: 'English',
+      languageRu: 'Русский',
       about: 'About',
       version: 'Version {{version}}',
     },
@@ -145,6 +149,21 @@ export const en = {
     medium: 'Medium',
     high: 'High',
     urgent: 'Urgent',
+  },
+  count: {
+    tasks_one: '{{count}} task',
+    tasks_other: '{{count}} tasks',
+    habits_one: '{{count}} habit',
+    habits_other: '{{count}} habits',
+    days_one: '{{count}} day',
+    days_other: '{{count}} days',
+    items_one: '{{count}} item',
+    items_other: '{{count}} items',
+  },
+  database: {
+    errorTitle: 'Your data could not be opened',
+    errorBody:
+      'ÉTOILE could not prepare its storage on this device. Nothing was changed. Restart the app; if it keeps happening, contact support before reinstalling.',
   },
   a11y: {
     progress: '{{done}} of {{total}} done',
