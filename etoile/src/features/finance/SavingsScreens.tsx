@@ -23,12 +23,12 @@ import type { SavingsGoal } from '@/db/repositories';
 import { useRepoQuery } from '@/db/useRepoQuery';
 import { localDay } from '@/domain/dates';
 import { canWithdraw, savingsProgress } from '@/domain/finance';
-import { CURRENCY_CODES, parseAmount, toDecimalString } from '@/domain/money';
+import { CURRENCY_CODES, parseAmount } from '@/domain/money';
 import { formatDay, longDate } from '@/features/calendar/dateFormat';
 import { t } from '@/i18n';
 import { makeStyles, useTheme } from '@/theme';
 
-import { useMoney } from './shared';
+import { amountInputText, useMoney } from './shared';
 
 const fromDay = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
@@ -110,7 +110,7 @@ function SavingsGoalForm({ goal, onDone }: { goal?: SavingsGoal; onDone: () => v
   const [name, setName] = useState(goal?.name ?? '');
   const [currency, setCurrency] = useState(goal?.currency ?? defaultCurrency);
   const [target, setTarget] = useState(
-    goal ? toDecimalString(goal.targetMinor, goal.currency) : '',
+    goal ? amountInputText(goal.targetMinor, goal.currency) : '',
   );
   const [deadline, setDeadline] = useState<string | null>(goal?.deadline ?? null);
   const [goalId, setGoalId] = useState(goal?.goalId ?? 'none');

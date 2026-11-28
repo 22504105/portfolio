@@ -134,8 +134,12 @@ export function TransactionsScreen() {
         <View style={styles.totals}>
           {totals.map((x) => (
             <Text key={x.currency} variant="label" color="textSecondary">
-              {x.currency}: +{format(x.income, x.currency)} · −{format(x.expense, x.currency)} ={' '}
-              {format(x.net, x.currency, { sign: 'always' })}
+              {x.currency} ·{' '}
+              {t('progress.moneyLine', {
+                income: format(x.income, x.currency),
+                expense: format(x.expense, x.currency),
+              })}{' '}
+              → {format(x.net, x.currency, { sign: 'always' })}
             </Text>
           ))}
         </View>

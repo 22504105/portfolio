@@ -16,14 +16,14 @@ import { useRepositories } from '@/db/DatabaseProvider';
 import type { Transaction } from '@/db/repositories';
 import { useCategories } from '@/db/live';
 import { localDay } from '@/domain/dates';
-import { CURRENCY_CODES, parseAmount, toDecimalString } from '@/domain/money';
+import { CURRENCY_CODES, parseAmount } from '@/domain/money';
 import { toRRule, type Frequency } from '@/domain/recurrence';
 import { FormRow, FormShell } from '@/features/quick-create/FormShell';
 import { t } from '@/i18n';
 import { makeStyles, useTheme } from '@/theme';
 import { PAYMENT_METHOD_VALUES } from '@/validation';
 
-import { CategoryTile, useEnsureFinanceCategories, useMoney } from './shared';
+import { amountInputText, CategoryTile, useEnsureFinanceCategories, useMoney } from './shared';
 
 type Kind = 'income' | 'expense';
 type Repeat = 'none' | Extract<Frequency, 'weekly' | 'monthly' | 'yearly'>;
@@ -56,7 +56,7 @@ export function TransactionForm({
   const [kind, setKind] = useState<Kind>(transaction?.kind ?? initialKind);
   const [currency, setCurrency] = useState(transaction?.currency ?? defaultCurrency);
   const [amount, setAmount] = useState(
-    transaction ? toDecimalString(transaction.amountMinor, transaction.currency) : '',
+    transaction ? amountInputText(transaction.amountMinor, transaction.currency) : '',
   );
   const [categoryId, setCategoryId] = useState<string | null>(transaction?.categoryId ?? null);
   const [date, setDate] = useState(transaction?.occurredOn ?? localDay(new Date()));

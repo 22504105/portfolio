@@ -76,9 +76,16 @@ One phase at a time; each phase ends with a report and a stop for review.
 - [x] Streak tests for pauses, rest days, week start and time-zone day boundaries; migration 0001
       (`goals.completed_at`); Russian plurals on Hermes via `intl-pluralrules` (D-039)
 
-## Phase 5 — Finance
+## Phase 5 — Finance ✅
 
-- [ ] Transactions, recurring transactions, budgets, savings goals, overview charts, CSV export
+- [x] Money utility (minor units per currency, strict parsing, Intl formatting), totals per currency
+- [x] Transactions: add / edit / delete with Undo, currency per record, payment method, filters
+      (period, kind, category, currency) and search; default categories with icons
+- [x] Recurring transactions with idempotent generation on app open (D-040)
+- [x] Budgets (overall / per category, one currency), savings goals with contributions and
+      withdrawals (never income/expenses), link to a personal goal
+- [x] Overview per currency with SVG six-month chart and category split; reviews show money
+- [x] Today "Month at a glance" with hide amounts; CSV export (UTF-8 BOM) via the share sheet
 
 ## Phase 6 — Supabase, accounts, sync
 

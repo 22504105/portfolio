@@ -23,7 +23,7 @@ import type { Category } from '@/db/repositories';
 import { useRepositories } from '@/db/DatabaseProvider';
 import { usePreferences } from '@/db/hooks';
 import { useCategories } from '@/db/live';
-import { formatMoney, HIDDEN_AMOUNT } from '@/domain/money';
+import { formatMoney, HIDDEN_AMOUNT, toDecimalString } from '@/domain/money';
 import { currentLocale, t } from '@/i18n';
 import { makeStyles, useTheme } from '@/theme';
 
@@ -124,3 +124,9 @@ const useStyles = makeStyles((t) => ({
   },
   tileSelected: { borderColor: t.colors.primary, backgroundColor: t.colors.blush },
 }));
+
+/** Stored amount → text for an input field, with the UI language's decimal separator ("18,40"). */
+export function amountInputText(minor: number, currency: string): string {
+  const text = toDecimalString(minor, currency);
+  return currentLocale().startsWith('ru') ? text.replace('.', ',') : text;
+}

@@ -374,3 +374,34 @@ device while the Node-based tests passed. `intl-pluralrules` (MIT, no dependenci
 i18next docs recommend for React Native) is imported first in `src/i18n/index.ts`; it only installs
 itself when the engine lacks the API. A unit test removes `Intl.PluralRules` and checks the Russian
 categories through the polyfill.
+
+## D-040 — Finance (2026-11-29)
+
+- Money utility (`src/domain/money.ts`): a currency table gives minor digits (EUR 2, JPY 0, …).
+  Input accepts one decimal separator ("." or ","), spaces as thousands separators and at most the
+  currency's digits; anything else ("1,234.50", "12.345" in EUR, "1.5" in JPY) is rejected, never
+  guessed. Display goes through `Intl.NumberFormat`; inputs show the UI language's separator.
+- Totals are always per currency (`totalsByCurrency`); the overview shows one currency at a time
+  (preferred first, chips to switch), Today and reviews list every currency separately. Nothing is
+  converted. The monthly figure is "Net this month" (income − expenses).
+- Savings contributions/withdrawals live in `savings_entries`, never in `transactions`, so they can
+  never reach income/expense totals. A withdrawal above the saved amount is refused (UI and repo).
+  A savings goal linked to a personal goal keeps the link on both sides and feeds its progress.
+- Recurring transactions: a template with an RRULE (weekly / monthly / yearly from the form).
+  `generateDue(today)` runs on app open and on return to foreground (`RecurringBridge`); it skips
+  occurrence dates already stored — including deleted ones, so a deleted occurrence stays deleted —
+  and the unique (recurring_id, occurrence_date) index is the last guard. A long-untouched template
+  generates at most 400 rows per run. Monthly on the 29th–31st skips short months (RFC 5545), like
+  events. Stop = `active = false`; generated rows stay.
+- Budgets: monthly, overall or per category, exactly one currency; states ok (< 80 %), near
+  (≥ 80 %), over (> 100 %). The 80 / 100 % notifications arrive with Phase 7.
+- Default income/expense categories (SPEC §14.1) are created with localized names and an icon key
+  the first time finance is used (`ensureFinanceCategories`), like project categories (D-037).
+- CSV (`src/domain/csv.ts`): UTF-8 BOM, CRLF, decimal strings, one currency column, quoted fields;
+  cells starting with `= + - @` are prefixed with `'` (spreadsheet formula injection). Type and
+  payment method are exported as stable keys (`income`, `card`) so files stay machine-readable;
+  headers follow the UI language. The file goes to the cache folder and the system share sheet; the
+  `Exporter` interface keeps other formats possible.
+- Hide amounts uses the existing `user_preferences.hide_amounts`; the eye on Today and on the
+  finance overview toggles it, and every amount then reads "•••".
+- Charts are plain `react-native-svg` (six-month bars) and Views (category bar) — no chart library.

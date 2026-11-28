@@ -202,7 +202,7 @@ export function FinanceOverview() {
                     : t('finance.uncategorised')}
                 </Text>
                 <Text variant="label" color="textSecondary">
-                  {format(s.amount, currency, { compact: true })}
+                  {format(s.amount, currency)}
                 </Text>
               </View>
             ))}
@@ -394,16 +394,18 @@ function TrendChart({
                   rx={2}
                   fill={theme.colors.primary}
                 />
-                <Rect
-                  x={x + 2}
-                  y={height - inc}
-                  width={bar}
-                  height={inc}
-                  rx={2}
-                  fill="none"
-                  stroke={theme.colors.sageDeep}
-                  strokeWidth={1.5}
-                />
+                {inc > 0 ? (
+                  <Rect
+                    x={x + 2}
+                    y={height - inc}
+                    width={bar}
+                    height={inc}
+                    rx={2}
+                    fill="none"
+                    stroke={theme.colors.sageDeep}
+                    strokeWidth={1.5}
+                  />
+                ) : null}
               </G>
             );
           })}

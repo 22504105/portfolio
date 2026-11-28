@@ -30,7 +30,7 @@ export function TransactionRow({
     t(x.kind === 'income' ? 'finance.income' : 'finance.expense');
   const meta = [
     showDate ? formatDay(x.occurredOn, { day: 'numeric', month: 'short' }) : null,
-    category?.name ?? null,
+    x.description ? (category?.name ?? null) : null,
     paymentLabel(x.paymentMethod) || null,
   ]
     .filter(Boolean)

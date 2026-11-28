@@ -2,6 +2,19 @@
 
 ## 0.1.0 — unreleased
 
+### Phase 5 — finance
+
+- Finance in Progress: income, expenses and net this month per currency, spending by category, a
+  six-month chart, budgets, savings and recent transactions; amounts can be hidden.
+- Add expenses and income with their own currency, category, date, description, payment method and
+  an optional repeat (weekly, monthly, yearly); edit and delete with Undo.
+- All transactions with search and filters; repeating ones can be stopped.
+- Monthly budgets, overall or per category; savings goals with deposits and withdrawals that never
+  count as spending, optionally linked to a goal.
+- Today: "Month at a glance" with net this month, top spending and the monthly budget.
+- Export transactions to CSV (opens correctly in Excel, including Cyrillic).
+- Reviews now include income, expenses and net per currency.
+
 ### Phase 4 — goals, habits and reviews
 
 - Progress tab: overview (active goals, this week's habits, recent achievements), goals, habits,
