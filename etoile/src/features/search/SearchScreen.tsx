@@ -11,7 +11,7 @@ export function SearchScreen() {
         eyebrow={t('screens.search.eyebrow')}
         title={t('screens.search.title')}
         body={t('screens.search.body')}
-        phase="Phase 7"
+        phase="7"
         testID="search-in-development"
       />
     </Screen>

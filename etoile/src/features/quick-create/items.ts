@@ -61,7 +61,7 @@ export const QUICK_CREATE_ITEMS: readonly QuickCreateItem[] = [
     fill: null,
     outline: 'text',
     iconColor: 'text',
-    phase: 'Phase 1c',
+    phase: '1c',
   },
   {
     kind: 'event',
@@ -69,7 +69,7 @@ export const QUICK_CREATE_ITEMS: readonly QuickCreateItem[] = [
     icon: Calendar,
     fill: 'rosewood',
     iconColor: 'onPrimary',
-    phase: 'Phase 2',
+    phase: '2',
   },
   {
     kind: 'note',
@@ -77,7 +77,7 @@ export const QUICK_CREATE_ITEMS: readonly QuickCreateItem[] = [
     icon: NotebookPen,
     fill: 'misty',
     iconColor: 'text',
-    phase: 'Phase 3',
+    phase: '3',
   },
   {
     kind: 'journal',
@@ -85,7 +85,7 @@ export const QUICK_CREATE_ITEMS: readonly QuickCreateItem[] = [
     icon: BookOpen,
     fill: 'blush',
     iconColor: 'text',
-    phase: 'Phase 3',
+    phase: '3',
   },
   {
     kind: 'idea',
@@ -93,7 +93,7 @@ export const QUICK_CREATE_ITEMS: readonly QuickCreateItem[] = [
     icon: Lightbulb,
     fill: 'blush',
     iconColor: 'primary',
-    phase: 'Phase 3',
+    phase: '3',
   },
   {
     kind: 'project',
@@ -102,7 +102,7 @@ export const QUICK_CREATE_ITEMS: readonly QuickCreateItem[] = [
     fill: null,
     outline: 'rosewood',
     iconColor: 'rosewood',
-    phase: 'Phase 3',
+    phase: '3',
   },
   {
     kind: 'goal',
@@ -110,7 +110,7 @@ export const QUICK_CREATE_ITEMS: readonly QuickCreateItem[] = [
     icon: Flag,
     fill: 'misty',
     iconColor: 'text',
-    phase: 'Phase 4',
+    phase: '4',
   },
   {
     kind: 'habit',
@@ -118,7 +118,7 @@ export const QUICK_CREATE_ITEMS: readonly QuickCreateItem[] = [
     icon: Repeat,
     fill: 'sage',
     iconColor: 'text',
-    phase: 'Phase 1c',
+    phase: '1c',
   },
   {
     kind: 'expense',
@@ -126,7 +126,7 @@ export const QUICK_CREATE_ITEMS: readonly QuickCreateItem[] = [
     icon: Banknote,
     fill: 'text',
     iconColor: 'bg',
-    phase: 'Phase 5',
+    phase: '5',
   },
   {
     kind: 'income',
@@ -134,7 +134,7 @@ export const QUICK_CREATE_ITEMS: readonly QuickCreateItem[] = [
     icon: Wallet,
     fill: 'sage',
     iconColor: 'text',
-    phase: 'Phase 5',
+    phase: '5',
   },
 ];
 

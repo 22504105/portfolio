@@ -6,17 +6,23 @@ import { Screen } from '@/components/layout/Screen';
 import { TopBar } from '@/components/layout/TopBar';
 import { SectionHeader, Select, Text } from '@/components/ui';
 import { t } from '@/i18n';
-import { useUiStore, type ThemePreference } from '@/stores/ui';
+import { useRepositories } from '@/db/DatabaseProvider';
+import { usePreferences } from '@/db/hooks';
+import type { ThemePreference } from '@/stores/ui';
 import { makeStyles } from '@/theme';
 
+type LanguageChoice = 'system' | 'en' | 'ru';
+
 /**
- * Profile and settings (SPEC §18). Phase 1a: the theme switch works for the session (it is how
- * light/dark are reviewed); everything else arrives with its phase.
+ * Profile and settings (SPEC §18). Theme and language are stored in the local database
+ * (user_preferences); the rest of the settings arrive with their phases.
  */
 export function ProfileScreen() {
   const styles = useStyles();
-  const preference = useUiStore((s) => s.themePreference);
-  const setPreference = useUiStore((s) => s.setThemePreference);
+  const repos = useRepositories();
+  const preferences = usePreferences();
+  const theme = (preferences?.theme ?? 'system') as ThemePreference;
+  const language: LanguageChoice = (preferences?.language as LanguageChoice | null) ?? 'system';
   const version = Constants.expoConfig?.version ?? '';
 
   return (
@@ -25,21 +31,34 @@ export function ProfileScreen() {
         eyebrow={t('screens.profile.eyebrow')}
         title={t('screens.profile.title')}
         body={t('screens.profile.body')}
-        phase="Phase 1b–7"
+        phase="1b–7"
         testID="profile-in-development"
       />
       <View style={styles.group}>
         <SectionHeader title={t('screens.profile.appearance')} />
         <Select<ThemePreference>
           label={t('screens.profile.theme')}
-          value={preference}
-          onChange={setPreference}
+          value={theme}
+          onChange={(value) => repos.preferences.update({ theme: value })}
           options={[
             { value: 'system', label: t('screens.profile.themeSystem') },
             { value: 'light', label: t('screens.profile.themeLight') },
             { value: 'dark', label: t('screens.profile.themeDark') },
           ]}
           testID="profile-theme"
+        />
+        <Select<LanguageChoice>
+          label={t('screens.profile.language')}
+          value={language}
+          onChange={(value) =>
+            repos.preferences.update({ language: value === 'system' ? null : value })
+          }
+          options={[
+            { value: 'system', label: t('screens.profile.languageSystem') },
+            { value: 'en', label: t('screens.profile.languageEn') },
+            { value: 'ru', label: t('screens.profile.languageRu') },
+          ]}
+          testID="profile-language"
         />
         <Text variant="caption" color="textSecondary">
           {t('screens.profile.themeNote')}

@@ -11,7 +11,7 @@ export function CalendarScreen() {
         eyebrow={t('screens.calendar.eyebrow')}
         title={t('screens.calendar.title')}
         body={t('screens.calendar.body')}
-        phase="Phase 2"
+        phase="2"
         testID="calendar-in-development"
       />
     </Screen>

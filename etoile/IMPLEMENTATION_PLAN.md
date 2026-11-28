@@ -22,15 +22,15 @@ One phase at a time; each phase ends with a report and a stop for review.
 - [x] App identity in `app.config.ts`, `eas.json`, `.env.example`, `.gitignore`
 - [x] Owner confirmed `android.package` = `com.evgeniy.etoile` (D-007)
 
-## Phase 1b — Data layer
+## Phase 1b — Data layer ✅
 
-- [ ] Drizzle schema for all tables (common columns), generated migrations, runner on start
-- [ ] Per-user DB client (guest now), clean switching with live-query remount
-- [ ] Repositories: profiles, user_preferences, categories, tasks, habits, habit_logs — soft delete,
+- [x] Drizzle schema for all tables (common columns), generated migrations, runner on start
+- [x] Per-user DB client (guest now), clean switching with live-query remount
+- [x] Repositories: profiles, user_preferences, categories, tasks, habits, habit_logs — soft delete,
       version bump, `updated_at`, outbox entry in the same transaction, Zod at the boundary
-- [ ] Domain: daily completion, habit scheduled day, streaks (all frequencies), completion rate
-- [ ] i18next (en, ru, Russian plurals); move `src/i18n/en.ts` keys; theme preference to DB
-- [ ] Add `expo-dev-client` before the first development APK
+- [x] Domain: daily completion, habit scheduled day, streaks (all frequencies), completion rate
+- [x] i18next (en, ru, Russian plurals); move `src/i18n/en.ts` keys; theme preference to DB
+- [ ] Add `expo-dev-client` before the first development APK (moved to Phase 1c)
 
 ## Phase 1c — Onboarding, Today, first APK
 

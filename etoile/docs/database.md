@@ -1,7 +1,6 @@
 # Local database
 
-SQLite via `expo-sqlite` + Drizzle ORM. Implemented in Phase 1b; this document is the design it
-follows. The remote Postgres mirror (Phase 6) uses the same tables plus RLS.
+SQLite via `expo-sqlite` + Drizzle ORM. Implemented in Phase 1b (`src/db`). The remote Postgres mirror (Phase 6) uses the same tables plus RLS.
 
 ## Files
 
@@ -78,7 +77,31 @@ Drizzle-generated SQL in `src/db/migrations`, applied on app start inside a tran
 migration never drops user data without an explicit data-preserving step. The backup file
 (Phase 2) records the schema version so restore can validate it.
 
-## Open points for Phase 1b
+## Code map
 
-- `user_id` for guest rows: `'guest'` constant, rewritten on sign-up (spec §5.3).
-- Whether `categories.scope` also covers `goal` (goals use a fixed category list in the spec).
+| Path                          | What                                                           |
+| ----------------------------- | -------------------------------------------------------------- |
+| `src/db/schema/*`             | Drizzle tables (common columns in `common.ts`)                 |
+| `src/db/migrations/sql`       | drizzle-kit SQL + journal (generated)                          |
+| `src/db/migrations/bundle.ts` | the same SQL as a TS module for Metro (generated)              |
+| `src/db/migrate.ts`           | runs pending migrations in one transaction                     |
+| `src/db/client.ts`            | opens the owner's file, WAL + foreign keys, migrates           |
+| `src/db/DatabaseProvider.tsx` | current file + repositories; switching owner remounts the tree |
+| `src/db/repositories/*`       | the only write path: Zod → row + outbox in one transaction     |
+| `src/db/hooks.ts`             | live queries (`usePreferences`)                                |
+
+## Repository contract
+
+Every write goes through `insertSynced` / `updateSynced` / `softDeleteSynced` / `restoreSynced`
+(`repositories/base.ts`): input parsed by Zod, `version` + 1 and `updated_at` on every edit, and a
+`sync_outbox` row (`upsert` or `delete`, full row as JSON) written in the same SQLite transaction.
+Reads filter by `user_id` and `deleted_at IS NULL`. Guest rows use `user_id = 'guest'` (rewritten on
+sign-up, spec §5.3). Unique keys that soft-deleted rows still hold (category name, habit log day) are
+handled by restoring the tombstone instead of inserting a duplicate.
+
+## Changing the schema
+
+1. Edit `src/db/schema/*`.
+2. `npm run db:generate` (SQL + bundle). Never edit generated SQL by hand; never drop user data
+   without a data-preserving step.
+3. Repository tests run the new migration on a real SQLite database (`tests/db`).

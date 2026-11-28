@@ -138,3 +138,44 @@ with the wordmark from 02-splash (`assets/images/splash-wordmark*.png`, light an
 inside Android 12's circular splash-icon mask (`imageWidth: 240`). The root layout keeps the native
 splash until both font families are loaded (`preventAutoHideAsync` → `hideAsync`). The launcher icon
 is still the template placeholder until Phase 8 (spec §23).
+
+## D-019 — Migrations bundled as a TypeScript module (2026-11-28)
+
+`drizzle-kit generate` writes SQL to `src/db/migrations/sql`; `scripts/build-migrations.mjs` bundles
+it into `src/db/migrations/bundle.ts` (`npm run db:generate` does both). Metro cannot import `.sql`
+without extra Babel plugins, and the same bundle feeds the test database, so the app and the tests
+run identical SQL. `runMigrations()` uses Drizzle's sync dialect, which applies all pending
+migrations in one transaction and rolls back on error (tested).
+
+## D-020 — Repository tests on better-sqlite3 (2026-11-28)
+
+expo-sqlite is native and does not run in Jest. Repositories are typed against Drizzle's sync SQLite
+database, which both expo-sqlite and better-sqlite3 satisfy, so tests run the real repositories on
+an in-memory better-sqlite3 database with the app's migrations and foreign keys on. Dev dependency
+only; nothing of it ships in the app.
+
+## D-021 — Join tables have their own id (2026-11-28)
+
+`note_tags` and `journal_entry_tags` carry the common sync columns (id, user_id, timestamps,
+deleted_at, version) plus a unique (note, tag) index, instead of a bare composite primary key, so
+removing a tag syncs as a tombstone like every other change (spec §19.2 allows improvements).
+
+## D-022 — Habit rules where the spec leaves room (2026-11-28)
+
+- **Weekday bitmask:** bit i = JS weekday i (0 = Sunday … 6 = Saturday). `week_start` uses the same
+  numbering (default 1 = Monday).
+- **"N times per week" on Today (`isDue`):** listed while the week's target is not met, and still
+  listed on a day it was done (so it can be undone).
+- **Weekly target with pauses / mid-week start:** target = min(N, eligible days that week); a fully
+  paused week is skipped, not failed.
+- **Completion rate for weekly habits:** per week min(done, target) ÷ target; the week containing
+  today counts only what is already done, so an unfinished week never lowers the rate (mirrors the
+  streak rule "does not break while in progress").
+- Daily completion and completion rate return `null` instead of 0 when nothing is scheduled.
+
+## D-023 — i18n dictionaries in TypeScript (2026-11-28)
+
+`src/i18n/en.ts` and `ru.ts` instead of JSON: keys are type-checked at every `t()` call; a test
+checks that both languages have the same keys and that Russian plural groups define one / few /
+many / other. A language change remounts the tree (languages change rarely; every string updates).
+Theme and language are stored in `user_preferences` and applied before the native splash hides.
