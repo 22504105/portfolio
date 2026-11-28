@@ -434,3 +434,52 @@ export const goalMilestoneInputSchema = z.object({
   sortOrder: z.number().int().optional(),
 });
 export type GoalMilestoneInput = z.infer<typeof goalMilestoneInputSchema>;
+
+/* Phase 5: finance (SPEC §5.6, §14). Amounts are positive integer minor units. */
+
+const minorAmount = z.number().int().positive().max(999_999_999_999);
+const currencyCode = z.string().regex(/^[A-Z]{3}$/, 'ISO 4217 code');
+export const PAYMENT_METHOD_VALUES = ['cash', 'card', 'bank_transfer', 'other'] as const;
+
+export const transactionInputSchema = z.object({
+  kind: z.enum(['income', 'expense']),
+  amountMinor: minorAmount,
+  currency: currencyCode,
+  occurredOn: dayString,
+  categoryId: id.nullish(),
+  description: z.string().trim().max(500).nullish(),
+  paymentMethod: z.enum(PAYMENT_METHOD_VALUES).nullish(),
+});
+export type TransactionInput = z.infer<typeof transactionInputSchema>;
+export const transactionPatchSchema = transactionInputSchema.partial();
+
+export const recurringInputSchema = transactionInputSchema
+  .omit({ occurredOn: true })
+  .extend({ rrule: z.string().min(1).max(200), startDate: dayString });
+export type RecurringInput = z.infer<typeof recurringInputSchema>;
+
+export const budgetInputSchema = z.object({
+  categoryId: id.nullable(),
+  amountMinor: minorAmount,
+  currency: currencyCode,
+  startMonth: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'YYYY-MM'),
+});
+export type BudgetInput = z.infer<typeof budgetInputSchema>;
+
+export const savingsGoalInputSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  targetMinor: minorAmount,
+  currency: currencyCode,
+  deadline: dayString.nullish(),
+  goalId: id.nullish(),
+});
+export type SavingsGoalInput = z.infer<typeof savingsGoalInputSchema>;
+
+export const savingsEntryInputSchema = z.object({
+  savingsGoalId: id,
+  kind: z.enum(['contribution', 'withdrawal']),
+  amountMinor: minorAmount,
+  occurredOn: dayString,
+  note: z.string().trim().max(500).nullish(),
+});
+export type SavingsEntryInput = z.infer<typeof savingsEntryInputSchema>;
