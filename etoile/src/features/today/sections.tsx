@@ -2,8 +2,11 @@ import { router } from 'expo-router';
 import { Check, Plus } from 'lucide-react-native';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { Button, Checkbox, Chip, SectionHeader, Text } from '@/components/ui';
-import type { Task } from '@/db/repositories';
+import { Button, Checkbox, Chip, EntityMarker, SectionHeader, Text } from '@/components/ui';
+import type { Deadline, Task } from '@/db/repositories';
+import { diffDays, type Day } from '@/domain/dates';
+import type { EventEntry } from '@/domain/agenda';
+import { openEntry, openTask } from '@/features/calendar/format';
 import { isoToHhmm, formatClock } from '@/domain/time';
 import { HabitIcon, isHabitIconKey } from '@/features/habits/appearance';
 import { currentLocale, t } from '@/i18n';
@@ -11,7 +14,7 @@ import { makeStyles, useTheme } from '@/theme';
 
 import type { TodayHabit } from './useToday';
 
-type TaskRowProps = {
+export type TaskRowProps = {
   task: Task;
   onToggle: (task: Task, done: boolean) => void;
   categoryName?: string;
@@ -19,7 +22,7 @@ type TaskRowProps = {
   testID?: string;
 };
 
-function TaskRow({ task, onToggle, categoryName, trailing, testID }: TaskRowProps) {
+export function TaskRow({ task, onToggle, categoryName, trailing, testID }: TaskRowProps) {
   const styles = useStyles();
   const done = task.status === 'completed';
   const meta = [
@@ -38,7 +41,13 @@ function TaskRow({ task, onToggle, categoryName, trailing, testID }: TaskRowProp
         accessibilityLabel={t('today.complete', { title: task.title })}
         testID={testID ? `${testID}-check` : undefined}
       />
-      <View style={styles.taskText}>
+      <Pressable
+        onPress={() => openTask(task.id)}
+        accessibilityRole="button"
+        accessibilityLabel={task.title}
+        accessibilityHint={t('inbox.openHint')}
+        testID={testID ? `${testID}-open` : undefined}
+        style={({ pressed }) => [styles.taskText, pressed && styles.pressed]}>
         <Text
           variant="body"
           color={done ? 'textSecondary' : 'text'}
@@ -51,7 +60,7 @@ function TaskRow({ task, onToggle, categoryName, trailing, testID }: TaskRowProp
             {meta}
           </Text>
         ) : null}
-      </View>
+      </Pressable>
       {showPriority ? (
         <Chip
           label={t(`priority.${task.priority as 'high' | 'urgent'}`)}
@@ -67,26 +76,37 @@ function TaskRow({ task, onToggle, categoryName, trailing, testID }: TaskRowProp
   );
 }
 
-/** Timed tasks in time order (events join in Phase 2). */
+/** Today's timed tasks and events in time order, all-day events first. */
 export function ScheduleSection({
   tasks,
+  events = [],
+  allDay = [],
   timeFormat,
   onToggle,
   categoryName,
 }: {
   tasks: Task[];
+  /** Today's timed event occurrences (Phase 2). */
+  events?: EventEntry[];
+  allDay?: EventEntry[];
   timeFormat: '24h' | '12h';
   onToggle: TaskRowProps['onToggle'];
   categoryName: (id: string | null) => string | undefined;
 }) {
   const styles = useStyles();
+  const clock = (iso: string) => formatClock(isoToHhmm(iso), timeFormat, currentLocale());
+  const items = [
+    ...tasks.map((task) => ({ at: task.startAt!, task, event: null })),
+    ...events.map((event) => ({ at: event.startAt, task: null, event })),
+  ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  const total = items.length + allDay.length;
   return (
     <View style={styles.section} testID="today-schedule">
       <SectionHeader
         title={t('today.schedule')}
-        meta={tasks.length ? t('count.items', { count: tasks.length }) : undefined}
+        meta={total ? t('count.items', { count: total }) : undefined}
       />
-      {tasks.length === 0 ? (
+      {total === 0 ? (
         <View style={styles.quietEmpty}>
           <Text variant="body" color="textSecondary" align="center">
             {t('today.scheduleEmpty')}
@@ -96,18 +116,56 @@ export function ScheduleSection({
           </Text>
         </View>
       ) : (
-        tasks.map((task) => (
-          <TaskRow
-            key={task.id}
-            task={task}
-            onToggle={onToggle}
-            categoryName={categoryName(task.categoryId)}
-            trailing={formatClock(isoToHhmm(task.startAt!), timeFormat, currentLocale())}
-            testID={`schedule-task-${task.id}`}
-          />
-        ))
+        <>
+          {allDay.map((event) => (
+            <EventRow key={event.key} event={event} trailing={t('calendar.allDay')} />
+          ))}
+          {items.map((item) =>
+            item.task ? (
+              <TaskRow
+                key={item.task.id}
+                task={item.task}
+                onToggle={onToggle}
+                categoryName={categoryName(item.task.categoryId)}
+                trailing={clock(item.at)}
+                testID={`schedule-task-${item.task.id}`}
+              />
+            ) : (
+              <EventRow key={item.event!.key} event={item.event!} trailing={clock(item.at)} />
+            ),
+          )}
+        </>
       )}
     </View>
+  );
+}
+
+function EventRow({ event, trailing }: { event: EventEntry; trailing: string }) {
+  const styles = useStyles();
+  return (
+    <Pressable
+      onPress={() => openEntry(event)}
+      accessibilityRole="button"
+      accessibilityLabel={`${event.title}, ${trailing}`}
+      testID={`schedule-event-${event.key}`}
+      style={({ pressed }) => [styles.taskRow, pressed && styles.pressed]}>
+      <View style={styles.eventMarker}>
+        <EntityMarker kind="event" size={10} />
+      </View>
+      <View style={styles.taskText}>
+        <Text variant="body" numberOfLines={2}>
+          {event.title}
+        </Text>
+        {event.subtitle ? (
+          <Text variant="caption" color="textSecondary" numberOfLines={1}>
+            {event.subtitle}
+          </Text>
+        ) : null}
+      </View>
+      <Text variant="numeric" color="textSecondary">
+        {trailing}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -118,8 +176,10 @@ export function TasksSection({
   tasks,
   onToggle,
   categoryName,
+  inboxCount = 0,
 }: {
   tasks: Task[];
+  inboxCount?: number;
   onToggle: TaskRowProps['onToggle'];
   categoryName: (id: string | null) => string | undefined;
 }) {
@@ -164,6 +224,13 @@ export function TasksSection({
           />
         </>
       )}
+      <Button
+        label={inboxCount ? t('today.inboxCount', { count: inboxCount }) : t('inbox.title')}
+        variant="quiet"
+        onPress={() => router.push('/inbox')}
+        style={styles.start}
+        testID="today-inbox"
+      />
     </View>
   );
 }
@@ -287,6 +354,31 @@ function PlusIcon() {
   return <Plus size={theme.iconSize.sm} color={theme.colors.text} />;
 }
 
+/** Project and goal deadlines in the next 7 days (SPEC §10), from their own tables. */
+export function UpcomingSection({ deadlines, day }: { deadlines: Deadline[]; day: Day }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.section} testID="today-upcoming">
+      <SectionHeader title={t('today.upcoming')} />
+      {deadlines.map((d) => (
+        <View key={`${d.kind}:${d.id}`} style={styles.taskRow}>
+          <View style={styles.eventMarker}>
+            <EntityMarker kind={d.kind === 'project' ? 'projectDeadline' : 'goalDeadline'} />
+          </View>
+          <Text variant="body" style={styles.taskText} numberOfLines={2}>
+            {d.title}
+          </Text>
+          <Text variant="caption" color="textSecondary">
+            {d.date === day
+              ? t('forms.task.today')
+              : t('count.inDays', { count: diffDays(day, d.date) })}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** A section whose feature ships in a later phase: honest, quiet, no fake data. */
 export function LaterSection({
   title,
@@ -319,6 +411,7 @@ const useStyles = makeStyles((t) => ({
   section: { gap: t.spacing.xs },
   quietEmpty: { gap: t.spacing.sm, paddingVertical: t.spacing.md, alignItems: 'stretch' },
   center: { alignSelf: 'center' },
+  start: { alignSelf: 'flex-start' },
   taskRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -343,6 +436,8 @@ const useStyles = makeStyles((t) => ({
   },
   circleDone: { backgroundColor: t.colors.sage, borderColor: t.colors.sage },
   habitLabel: { alignSelf: 'stretch' },
+  pressed: { backgroundColor: t.colors.surfaceAlt },
+  eventMarker: { width: 22, alignItems: 'center' },
   suggestions: {
     flexDirection: 'row',
     flexWrap: 'wrap',

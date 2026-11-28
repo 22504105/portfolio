@@ -189,6 +189,7 @@ export const taskFormSchema = z
     priority: z.enum(PRIORITIES),
     categoryId: id.nullable(),
     description: z.string().max(20_000),
+    rrule: z.string().max(500).nullable(),
   })
   .refine((v) => v.dateMode !== 'pick' || v.pickedDate !== null, {
     message: 'Pick a date',
@@ -197,6 +198,10 @@ export const taskFormSchema = z
   .refine((v) => v.time === null || v.dateMode !== 'inbox', {
     message: 'A timed task needs a date',
     path: ['time'],
+  })
+  .refine((v) => v.rrule === null || v.dateMode !== 'inbox', {
+    message: 'A repeating task needs a date',
+    path: ['rrule'],
   });
 export type TaskFormValues = z.infer<typeof taskFormSchema>;
 
@@ -224,3 +229,79 @@ export const habitFormSchema = z
     path: ['weekdays'],
   });
 export type HabitFormValues = z.infer<typeof habitFormSchema>;
+
+/* Phase 2: subtasks, events, reflections. */
+
+export const subtaskInputSchema = z.object({
+  taskId: id,
+  title: z.string().trim().min(1).max(500),
+  sortOrder: z.number().int().optional(),
+});
+export type SubtaskInput = z.infer<typeof subtaskInputSchema>;
+
+const ianaZone = z.string().min(1).max(64);
+
+const eventBase = z.object({
+  title,
+  description: optionalText,
+  location: z.string().max(500).nullish(),
+  allDay: z.boolean().default(false),
+  startAt: isoTimestamp,
+  endAt: isoTimestamp,
+  timezone: ianaZone,
+  categoryId: id.nullish(),
+  color: z.string().max(20).nullish(),
+  rrule: z.string().max(500).nullish(),
+});
+export const eventInputSchema = eventBase.refine((e) => e.startAt <= e.endAt, {
+  message: 'End must not be before start',
+  path: ['endAt'],
+});
+export type EventInput = z.input<typeof eventInputSchema>;
+export const eventPatchSchema = eventBase.extend({ allDay: z.boolean() }).partial();
+export type EventPatch = z.input<typeof eventPatchSchema>;
+
+export const occurrencePatchSchema = z
+  .object({
+    title: z.string().trim().min(1).max(500),
+    startAt: isoTimestamp,
+    endAt: isoTimestamp,
+    location: z.string().max(500).nullable(),
+    description: z.string().max(20_000).nullable(),
+  })
+  .partial();
+export type OccurrencePatch = z.infer<typeof occurrencePatchSchema>;
+
+const scale = z.number().int().min(1).max(5).nullish();
+const reflectionText = z.string().max(5_000).nullish();
+export const reflectionInputSchema = z.object({
+  mood: scale,
+  energy: scale,
+  achievements: reflectionText,
+  challenges: reflectionText,
+  gratitude: reflectionText,
+  notes: reflectionText,
+});
+export type ReflectionInput = z.infer<typeof reflectionInputSchema>;
+
+export const eventFormSchema = z
+  .object({
+    title,
+    allDay: z.boolean(),
+    startDay: dayString,
+    startTime: hhmm,
+    endDay: dayString,
+    endTime: hhmm,
+    location: z.string().max(500),
+    description: z.string().max(20_000),
+    categoryId: id.nullable(),
+    rrule: z.string().max(500).nullable(),
+  })
+  .refine(
+    (v) =>
+      v.allDay
+        ? v.endDay >= v.startDay
+        : `${v.endDay}T${v.endTime}` >= `${v.startDay}T${v.startTime}`,
+    { message: 'End must not be before start', path: ['endTime'] },
+  );
+export type EventFormValues = z.infer<typeof eventFormSchema>;

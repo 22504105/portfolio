@@ -20,9 +20,13 @@ export function createTodayActions(deps: {
 
   const setTaskDone = (task: Pick<Task, 'id'>, done: boolean) => {
     if (done) {
-      repos.tasks.complete(task.id);
+      // A recurring task creates its next occurrence; Undo removes it again.
+      const { nextId } = repos.tasks.complete(task.id);
       feedback.success();
-      toast({ message: t('today.taskCompleted'), onUndo: () => repos.tasks.reopen(task.id) });
+      toast({
+        message: t('today.taskCompleted'),
+        onUndo: () => repos.tasks.reopen(task.id, nextId),
+      });
     } else {
       repos.tasks.reopen(task.id);
       feedback.selection();

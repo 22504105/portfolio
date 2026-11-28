@@ -1,16 +1,20 @@
 import type { RepoContext } from './base';
 import { createCategoriesRepo } from './categories';
+import { createEventsRepo } from './events';
 import { createHabitLogsRepo, createHabitsRepo } from './habits';
 import { createPreferencesRepo } from './preferences';
 import { createProfilesRepo } from './profiles';
-import { createTasksRepo } from './tasks';
+import { createDeadlinesRepo, createReflectionsRepo } from './planner';
+import { createSubtasksRepo, createTasksRepo } from './tasks';
 
 export type { RepoContext } from './base';
 export type { Category, CategoryScope } from './categories';
 export type { Habit, HabitLog, HabitPause } from './habits';
 export type { Preferences } from './preferences';
 export type { Profile } from './profiles';
-export type { Task } from './tasks';
+export type { Subtask, Task } from './tasks';
+export type { EditScope, EventException, EventRow } from './events';
+export type { Deadline, Reflection } from './planner';
 
 /** All repositories bound to one database and user. UI code only talks to these. */
 export function createRepositories(ctx: RepoContext) {
@@ -19,6 +23,10 @@ export function createRepositories(ctx: RepoContext) {
     preferences: createPreferencesRepo(ctx),
     categories: createCategoriesRepo(ctx),
     tasks: createTasksRepo(ctx),
+    subtasks: createSubtasksRepo(ctx),
+    events: createEventsRepo(ctx),
+    reflections: createReflectionsRepo(ctx),
+    deadlines: createDeadlinesRepo(ctx),
     habits: createHabitsRepo(ctx),
     habitLogs: createHabitLogsRepo(ctx),
   };

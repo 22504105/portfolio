@@ -42,11 +42,17 @@ One phase at a time; each phase ends with a report and a stop for review.
 - [x] `docs/setup.md`, `docs/deployment.md` (EAS dev/preview APK, Gradle fallback, keystore backup)
 - [ ] First EAS development / preview APK — owner runs `npx eas-cli build` (needs the Expo account)
 
-## Phase 2 — Calendar and planner
+## Phase 2 — Calendar and planner ✅
 
-- [ ] Month / week / day views, inbox, subtasks, drag reorder (own Reanimated implementation, D-004)
-- [ ] Recurrence (tasks as series, events RRULE + exceptions, three edit modes, DST)
-- [ ] Daily reflections; JSON backup export / validated restore
+- [x] Month / week / day views (day = planner), overlapping / overnight / multi-day / DST layout
+- [x] Tasks: details, edit, inbox, subtasks, drag reorder (own Reanimated implementation, D-004),
+      reschedule (today / tomorrow / date / inbox) with Undo, duplicate, time slot from the inbox
+- [x] Recurrence: own RRULE subset engine (D-030); tasks as series; events with exceptions and the
+      three edit / delete modes
+- [x] Project / goal deadline markers queried from their tables (empty until Phases 3–4)
+- [x] Daily reflections with autosave and history; Today schedule shows events, Inbox link,
+      upcoming deadlines
+- [x] JSON export, backup to the device, validated restore with a safety copy (D-033)
 
 ## Phase 3 — Studio
 

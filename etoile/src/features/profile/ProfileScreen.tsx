@@ -1,10 +1,11 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { InDevelopment } from '@/components/layout/InDevelopment';
 import { Screen } from '@/components/layout/Screen';
 import { TopBar } from '@/components/layout/TopBar';
-import { SectionHeader, Select, Text } from '@/components/ui';
+import { ListRow, SectionHeader, Select, Text } from '@/components/ui';
 import { t } from '@/i18n';
 import { useRepositories } from '@/db/DatabaseProvider';
 import { usePreferences } from '@/db/hooks';
@@ -72,6 +73,16 @@ export function ProfileScreen() {
         <Text variant="caption" color="textSecondary">
           {t('screens.profile.themeNote')}
         </Text>
+      </View>
+      <View style={styles.group}>
+        <SectionHeader title={t('data.title')} />
+        <ListRow
+          title={t('data.title')}
+          subtitle={t('data.profileHint')}
+          showChevron
+          onPress={() => router.push('/settings/data')}
+          testID="profile-data"
+        />
       </View>
       {DemoDataSection ? <DemoDataSection /> : null}
       <View style={styles.group}>

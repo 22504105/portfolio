@@ -1,5 +1,5 @@
 import { addDays, type Day } from '@/domain/dates';
-import { addMinutesIso, localToIso } from '@/domain/time';
+import { addMinutesIso, isoToHhmm, localToIso } from '@/domain/time';
 import type { TaskInput, TaskFormValues } from '@/validation';
 
 export function defaultTaskForm(
@@ -15,6 +15,42 @@ export function defaultTaskForm(
     priority: defaultPriority,
     categoryId: null,
     description: '',
+    rrule: null,
+  };
+}
+
+/** Form values for editing an existing task. */
+export function taskToForm(
+  task: {
+    title: string;
+    date: Day | null;
+    startAt: string | null;
+    durationMinutes: number | null;
+    priority: TaskFormValues['priority'];
+    categoryId: string | null;
+    description: string | null;
+    rrule: string | null;
+  },
+  today: Day,
+): TaskFormValues {
+  const dateMode: TaskFormValues['dateMode'] =
+    task.date === null
+      ? 'inbox'
+      : task.date === today
+        ? 'today'
+        : task.date === addDays(today, 1)
+          ? 'tomorrow'
+          : 'pick';
+  return {
+    title: task.title,
+    dateMode,
+    pickedDate: dateMode === 'pick' ? task.date : null,
+    time: task.startAt ? isoToHhmm(task.startAt) : null,
+    durationMinutes: task.durationMinutes,
+    priority: task.priority,
+    categoryId: task.categoryId,
+    description: task.description ?? '',
+    rrule: task.rrule,
   };
 }
 
@@ -51,6 +87,7 @@ export function taskFormToInput(values: TaskFormValues, today: Day, sortOrder: n
     endAt,
     durationMinutes: values.durationMinutes,
     categoryId: values.categoryId,
+    rrule: date ? values.rrule : null,
     sortOrder,
   };
 }

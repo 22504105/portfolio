@@ -18,6 +18,8 @@ import {
 import { useRepositories } from '@/db/DatabaseProvider';
 import { usePreferences } from '@/db/hooks';
 import { useCategories } from '@/db/live';
+import type { Task } from '@/db/repositories';
+import { RecurrencePicker } from '@/features/recurrence/RecurrencePicker';
 import { PRIORITIES } from '@/db/schema/planner';
 import { localDay } from '@/domain/dates';
 import { formatClock } from '@/domain/time';
@@ -27,7 +29,7 @@ import { currentLocale, t } from '@/i18n';
 import { makeStyles } from '@/theme';
 import { taskFormSchema, type TaskFormValues } from '@/validation';
 
-import { defaultTaskForm, taskFormDay, taskFormToInput } from './taskValues';
+import { defaultTaskForm, taskFormDay, taskFormToInput, taskToForm } from './taskValues';
 
 const DURATIONS = ['15', '30', '45', '60', '90', '120'] as const;
 
@@ -40,16 +42,18 @@ const toHhmm = (d: Date) =>
   `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const fromHhmm = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
-  return new Date(2000, 0, 1, h, m);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d;
 };
 
 /**
- * Quick-create task (SPEC §11.3, approved design 07-create-task): title, date (Today / Tomorrow /
- * Pick date / Inbox), optional time, duration, priority; "More options" adds category and
- * description. Subtasks, repeat and project link arrive with Phases 2–3; reminders with Phase 7
- * (SPEC §16) — none of them is shown before it works.
+ * Create / edit a task (SPEC §11.3, approved design 07-create-task): title, date (Today / Tomorrow /
+ * Pick date / Inbox), optional time, duration, priority, repeat; "More options" adds category and
+ * description. Subtasks are edited on the task's details screen; the project link arrives with
+ * Phase 3 and reminders with Phase 7 (SPEC §16) — nothing is shown before it works.
  */
-export function TaskForm({ params }: { params: { date?: string } }) {
+export function TaskForm({ params, task }: { params: { date?: string }; task?: Task }) {
   'use no memo'; // react-hook-form keeps mutable state; opt out of the React Compiler here.
   const styles = useStyles();
   const repos = useRepositories();
@@ -61,20 +65,34 @@ export function TaskForm({ params }: { params: { date?: string } }) {
 
   const { control, handleSubmit, setValue, formState } = useForm<TaskFormValues>({
     resolver: zodResolver(taskFormSchema),
-    defaultValues: defaultTaskForm(
-      params,
-      (preferences?.defaultTaskPriority ?? 'medium') as TaskFormValues['priority'],
-    ),
+    defaultValues: task
+      ? taskToForm(task, localDay(new Date()))
+      : defaultTaskForm(
+          params,
+          (preferences?.defaultTaskPriority ?? 'medium') as TaskFormValues['priority'],
+        ),
   });
   const dateMode = useWatch({ control, name: 'dateMode' });
+  const pickedDate = useWatch({ control, name: 'pickedDate' });
   const time = useWatch({ control, name: 'time' });
   const errors = formState.errors;
 
   const save = handleSubmit((values) => {
     const today = localDay(new Date());
     const day = taskFormDay(values, today);
-    const siblings = day ? repos.tasks.listForDay(day) : repos.tasks.listInbox();
     try {
+      if (task) {
+        // Keep the manual position unless the task moves to another day.
+        const sortOrder =
+          day === task.date
+            ? task.sortOrder
+            : nextSortOrder(day ? repos.tasks.listForDay(day) : repos.tasks.listInbox());
+        repos.tasks.update(task.id, taskFormToInput(values, today, sortOrder));
+        toast({ message: t('tasks.saved') });
+        if (router.canGoBack()) router.back();
+        return;
+      }
+      const siblings = day ? repos.tasks.listForDay(day) : repos.tasks.listInbox();
       repos.tasks.create(taskFormToInput(values, today, nextSortOrder(siblings)));
     } catch (error) {
       console.error('[task] save failed', error);
@@ -88,7 +106,7 @@ export function TaskForm({ params }: { params: { date?: string } }) {
 
   return (
     <FormShell
-      title={t('forms.task.title')}
+      title={task ? t('tasks.editTitle') : t('forms.task.title')}
       saveLabel={t('forms.save')}
       onSave={save}
       saving={formState.isSubmitting}
@@ -121,7 +139,10 @@ export function TaskForm({ params }: { params: { date?: string } }) {
               selected={dateMode === mode}
               onPress={() => {
                 setValue('dateMode', mode);
-                if (mode === 'inbox') setValue('time', null);
+                if (mode === 'inbox') {
+                  setValue('time', null);
+                  setValue('rrule', null);
+                }
               }}
               testID={`task-date-${mode}`}
             />
@@ -215,6 +236,28 @@ export function TaskForm({ params }: { params: { date?: string } }) {
           )}
         />
       </FormRow>
+
+      {dateMode !== 'inbox' ? (
+        <Controller
+          control={control}
+          name="rrule"
+          render={({ field }) => (
+            <RecurrencePicker
+              value={field.value}
+              onChange={field.onChange}
+              startDay={
+                taskFormDay(
+                  { ...defaultTaskForm({}, 'medium'), dateMode, pickedDate },
+                  localDay(new Date()),
+                ) ?? localDay(new Date())
+              }
+              weekStart={preferences?.weekStart ?? 1}
+              forTask
+              testID="task-repeat"
+            />
+          )}
+        />
+      ) : null}
 
       <Button
         label={more ? t('forms.fewerOptions') : t('forms.moreOptions')}

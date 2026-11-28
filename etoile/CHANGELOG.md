@@ -2,6 +2,25 @@
 
 ## 0.1.0 — unreleased
 
+### Phase 2 — calendar and planner
+
+- Calendar: month grid with markers and the selected day's agenda, a week timeline with all seven
+  days, and the day view as the daily planner (all-day strip, time grid over your planner hours,
+  untimed tasks, Inbox and evening reflection). Overlapping items sit side by side; overnight and
+  multi-day events show on every day they cover; daylight-saving changes keep local times.
+- Events: create, edit, duplicate, delete; all-day; location and notes; repeat daily / weekly on
+  chosen days / monthly / yearly, every N, until a date or N times; edit or delete "this event",
+  "this and following" or "all events".
+- Tasks: details screen with subtasks (drag to reorder), status, reschedule to today / tomorrow /
+  a date / the Inbox with Undo, duplicate, edit, delete with Undo; repeating tasks (the next one
+  appears when you complete the current one).
+- Inbox for tasks without a date, with drag reordering and quick planning.
+- Evening reflection: mood in words, energy, four short prompts; saves itself; previous
+  reflections by date.
+- Today's schedule now includes events; links to the Inbox; upcoming deadlines.
+- Profile, Data: export all data as JSON, save a backup on the phone, restore from a backup file
+  (checked first; your current data is saved before it is replaced).
+
 ### Phase 1c — onboarding, Today, first forms
 
 - Onboarding: welcome, name and language, interests (create matching categories), planning rhythm

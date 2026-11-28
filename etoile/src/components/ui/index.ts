@@ -15,6 +15,7 @@ export { IconButton, type IconButtonProps, type IconButtonVariant } from './Icon
 export { ListRow, type ListRowProps } from './ListRow';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';
 export { ProgressRing, type ProgressRingProps } from './ProgressRing';
+export { ReorderableList } from './ReorderableList';
 export { SearchField, type SearchFieldProps } from './SearchField';
 export { SectionHeader, type SectionHeaderProps } from './SectionHeader';
 export { SectionTabs, type SectionTabsProps } from './SectionTabs';

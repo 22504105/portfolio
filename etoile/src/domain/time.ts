@@ -54,10 +54,13 @@ export function minutesToHhmm(minutes: number): Hhmm {
  */
 export function formatClock(time: Hhmm, timeFormat: '24h' | '12h', locale: string): string {
   const minutes = hhmmToMinutes(time);
-  const date = new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60);
+  // A plain wall time: formatted in UTC so no zone rule can shift it. (A local Date in the year 2000
+  // was off by an hour in Minsk: Intl applies the historical UTC+2, Hermes' Date the current +3.)
+  const date = new Date(Date.UTC(2000, 0, 1, Math.floor(minutes / 60), minutes % 60));
   return new Intl.DateTimeFormat(locale, {
     hour: timeFormat === '24h' ? '2-digit' : 'numeric',
     minute: '2-digit',
     hour12: timeFormat === '12h',
+    timeZone: 'UTC',
   }).format(date);
 }
