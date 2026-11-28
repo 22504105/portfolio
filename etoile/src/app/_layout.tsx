@@ -52,6 +52,7 @@ function ThemedApp() {
             contentStyle: { backgroundColor: theme.colors.bg },
           }}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: 'fade' }} />
           <Stack.Screen name="profile" />
           <Stack.Screen name="search" />
           <Stack.Screen name="create/[kind]" options={{ presentation: 'modal' }} />

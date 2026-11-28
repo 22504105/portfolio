@@ -30,15 +30,17 @@ One phase at a time; each phase ends with a report and a stop for review.
       version bump, `updated_at`, outbox entry in the same transaction, Zod at the boundary
 - [x] Domain: daily completion, habit scheduled day, streaks (all frequencies), completion rate
 - [x] i18next (en, ru, Russian plurals); move `src/i18n/en.ts` keys; theme preference to DB
-- [ ] Add `expo-dev-client` before the first development APK (moved to Phase 1c)
+- [x] Add `expo-dev-client` before the first development APK (done in Phase 1c)
 
-## Phase 1c — Onboarding, Today, first APK
+## Phase 1c — Onboarding, Today, first APK ✅
 
-- [ ] Onboarding (4 steps) saving to the DB; first launch → onboarding
-- [ ] Today on real data: greeting, completion ring, tasks with Undo, habits, empty states
-- [ ] Task and Habit quick-create forms; reminder fields hidden (`features.notifications`)
-- [ ] Dev-only demo data in `etoile-demo.db`
-- [ ] `docs/setup.md`, `docs/deployment.md` (EAS dev/preview APK, Gradle fallback, keystore backup)
+- [x] Onboarding (welcome + 4 steps) saving to the DB; first launch → onboarding (D-025)
+- [x] Today on real data: greeting with name, completion ring, schedule (timed tasks), tasks with
+      Undo, habits (one tap / quantity stepper), empty states, "Coming in Phase N" sections (D-026)
+- [x] Task and Habit quick-create forms (RHF + Zod); reminder fields hidden (`features.notifications`)
+- [x] Dev-only demo data in `etoile-demo.db` (D-027), stripped from the production bundle
+- [x] `docs/setup.md`, `docs/deployment.md` (EAS dev/preview APK, Gradle fallback, keystore backup)
+- [ ] First EAS development / preview APK — owner runs `npx eas-cli build` (needs the Expo account)
 
 ## Phase 2 — Calendar and planner
 

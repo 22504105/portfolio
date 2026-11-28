@@ -1,0 +1,279 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { View } from 'react-native';
+
+import {
+  Button,
+  Chip,
+  DateField,
+  SegmentedControl,
+  Select,
+  Text,
+  TextField,
+  TimeField,
+  useToast,
+} from '@/components/ui';
+import { useRepositories } from '@/db/DatabaseProvider';
+import { usePreferences } from '@/db/hooks';
+import { useCategories } from '@/db/live';
+import { PRIORITIES } from '@/db/schema/planner';
+import { localDay } from '@/domain/dates';
+import { formatClock } from '@/domain/time';
+import { nextSortOrder } from '@/domain/today';
+import { FormRow, FormShell } from '@/features/quick-create/FormShell';
+import { currentLocale, t } from '@/i18n';
+import { makeStyles } from '@/theme';
+import { taskFormSchema, type TaskFormValues } from '@/validation';
+
+import { defaultTaskForm, taskFormDay, taskFormToInput } from './taskValues';
+
+const DURATIONS = ['15', '30', '45', '60', '90', '120'] as const;
+
+const toDay = (d: Date) => localDay(d);
+const fromDay = (day: string) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const toHhmm = (d: Date) =>
+  `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const fromHhmm = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return new Date(2000, 0, 1, h, m);
+};
+
+/**
+ * Quick-create task (SPEC §11.3, approved design 07-create-task): title, date (Today / Tomorrow /
+ * Pick date / Inbox), optional time, duration, priority; "More options" adds category and
+ * description. Subtasks, repeat and project link arrive with Phases 2–3; reminders with Phase 7
+ * (SPEC §16) — none of them is shown before it works.
+ */
+export function TaskForm({ params }: { params: { date?: string } }) {
+  'use no memo'; // react-hook-form keeps mutable state; opt out of the React Compiler here.
+  const styles = useStyles();
+  const repos = useRepositories();
+  const toast = useToast();
+  const preferences = usePreferences();
+  const categories = useCategories('task') ?? [];
+  const [more, setMore] = useState(false);
+  const timeFormat = (preferences?.timeFormat ?? '24h') as '24h' | '12h';
+
+  const { control, handleSubmit, setValue, formState } = useForm<TaskFormValues>({
+    resolver: zodResolver(taskFormSchema),
+    defaultValues: defaultTaskForm(
+      params,
+      (preferences?.defaultTaskPriority ?? 'medium') as TaskFormValues['priority'],
+    ),
+  });
+  const dateMode = useWatch({ control, name: 'dateMode' });
+  const time = useWatch({ control, name: 'time' });
+  const errors = formState.errors;
+
+  const save = handleSubmit((values) => {
+    const today = localDay(new Date());
+    const day = taskFormDay(values, today);
+    const siblings = day ? repos.tasks.listForDay(day) : repos.tasks.listInbox();
+    try {
+      repos.tasks.create(taskFormToInput(values, today, nextSortOrder(siblings)));
+    } catch (error) {
+      console.error('[task] save failed', error);
+      toast({ message: t('forms.saveError') });
+      return;
+    }
+    toast({ message: day ? t('forms.task.saved') : t('forms.task.savedInbox') });
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  });
+
+  return (
+    <FormShell
+      title={t('forms.task.title')}
+      saveLabel={t('forms.save')}
+      onSave={save}
+      saving={formState.isSubmitting}
+      testID="task-form">
+      <Controller
+        control={control}
+        name="title"
+        render={({ field }) => (
+          <TextField
+            label={t('forms.task.titleLabel')}
+            placeholder={t('forms.task.titlePlaceholder')}
+            value={field.value}
+            onChangeText={field.onChange}
+            onBlur={field.onBlur}
+            error={errors.title ? t('forms.required') : undefined}
+            autoFocus
+            maxLength={500}
+            returnKeyType="done"
+            testID="task-title"
+          />
+        )}
+      />
+
+      <FormRow label={t('forms.task.date')} stacked>
+        <View style={styles.chips}>
+          {(['today', 'tomorrow', 'pick', 'inbox'] as const).map((mode) => (
+            <Chip
+              key={mode}
+              label={t(`forms.task.${mode === 'pick' ? 'pickDate' : mode}`)}
+              selected={dateMode === mode}
+              onPress={() => {
+                setValue('dateMode', mode);
+                if (mode === 'inbox') setValue('time', null);
+              }}
+              testID={`task-date-${mode}`}
+            />
+          ))}
+        </View>
+        {dateMode === 'pick' ? (
+          <Controller
+            control={control}
+            name="pickedDate"
+            render={({ field }) => (
+              <DateField
+                label={t('forms.task.pickDate')}
+                value={field.value ? fromDay(field.value) : null}
+                onChange={(d) => field.onChange(toDay(d))}
+                testID="task-picked-date"
+              />
+            )}
+          />
+        ) : null}
+        {errors.pickedDate ? (
+          <Text variant="caption" color="error">
+            {t('common.pickDate')}
+          </Text>
+        ) : null}
+      </FormRow>
+
+      {dateMode !== 'inbox' ? (
+        <View style={styles.block}>
+          <Controller
+            control={control}
+            name="time"
+            render={({ field }) => (
+              <TimeField
+                label={t('forms.task.time')}
+                value={field.value ? fromHhmm(field.value) : null}
+                onChange={(d) => field.onChange(toHhmm(d))}
+                format={(d) => formatClock(toHhmm(d), timeFormat, currentLocale())}
+                testID="task-time"
+              />
+            )}
+          />
+          {time ? (
+            <Button
+              label={t('forms.task.removeTime')}
+              variant="ghost"
+              onPress={() => setValue('time', null)}
+              style={styles.end}
+              testID="task-time-remove"
+            />
+          ) : null}
+          {errors.time ? (
+            <Text variant="caption" color="error">
+              {t('forms.task.timeNeedsDate')}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
+      <Controller
+        control={control}
+        name="durationMinutes"
+        render={({ field }) => (
+          <Select<'none' | (typeof DURATIONS)[number]>
+            label={t('forms.task.duration')}
+            value={field.value ? (String(field.value) as (typeof DURATIONS)[number]) : 'none'}
+            onChange={(v) => field.onChange(v === 'none' ? null : Number(v))}
+            options={[
+              { value: 'none', label: t('forms.task.noDuration') },
+              ...DURATIONS.map((d) => ({
+                value: d,
+                label: t('count.minutes', { count: Number(d) }),
+              })),
+            ]}
+            testID="task-duration"
+          />
+        )}
+      />
+
+      <FormRow label={t('forms.task.priority')} stacked>
+        <Controller
+          control={control}
+          name="priority"
+          render={({ field }) => (
+            <SegmentedControl
+              segments={PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) }))}
+              value={field.value}
+              onChange={field.onChange}
+              accessibilityLabel={t('forms.task.priority')}
+              testID="task-priority"
+            />
+          )}
+        />
+      </FormRow>
+
+      <Button
+        label={more ? t('forms.fewerOptions') : t('forms.moreOptions')}
+        variant="ghost"
+        onPress={() => setMore((m) => !m)}
+        style={styles.start}
+        testID="task-more"
+      />
+
+      {more ? (
+        <View style={styles.block}>
+          {categories.length ? (
+            <Controller
+              control={control}
+              name="categoryId"
+              render={({ field }) => (
+                <View style={styles.block}>
+                  <Text variant="eyebrow" color="textSecondary">
+                    {t('forms.task.category')}
+                  </Text>
+                  <View style={styles.chips}>
+                    {categories.map((c) => (
+                      <Chip
+                        key={c.id}
+                        label={c.name}
+                        selected={field.value === c.id}
+                        onPress={() => field.onChange(field.value === c.id ? null : c.id)}
+                        testID={`task-category-${c.id}`}
+                      />
+                    ))}
+                  </View>
+                </View>
+              )}
+            />
+          ) : null}
+          <Controller
+            control={control}
+            name="description"
+            render={({ field }) => (
+              <TextField
+                label={t('forms.task.description')}
+                placeholder={t('forms.task.descriptionPlaceholder')}
+                value={field.value}
+                onChangeText={field.onChange}
+                multiline
+                maxLength={20_000}
+                testID="task-description"
+              />
+            )}
+          />
+        </View>
+      ) : null}
+    </FormShell>
+  );
+}
+
+const useStyles = makeStyles((t) => ({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.xs },
+  block: { gap: t.spacing.xs, paddingVertical: t.spacing.xs },
+  start: { alignSelf: 'flex-start', marginTop: t.spacing.xs },
+  end: { alignSelf: 'flex-end' },
+}));

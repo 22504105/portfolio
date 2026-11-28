@@ -13,6 +13,15 @@ import { makeStyles } from '@/theme';
 
 type LanguageChoice = 'system' | 'en' | 'ru';
 
+// Development builds only (SPEC 19.4). The condition must stay inline (same as `isDevEnv` in
+// src/config/env.ts): both parts are build-time constants, so Metro removes the require — and the
+// demo seed behind it — from the preview APK.
+const DemoDataSection: (() => React.ReactElement) | null =
+  __DEV__ || process.env.EXPO_PUBLIC_APP_ENV === 'development'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('@/features/dev/DemoDataSection').DemoDataSection
+    : null;
+
 /**
  * Profile and settings (SPEC §18). Theme and language are stored in the local database
  * (user_preferences); the rest of the settings arrive with their phases.
@@ -64,6 +73,7 @@ export function ProfileScreen() {
           {t('screens.profile.themeNote')}
         </Text>
       </View>
+      {DemoDataSection ? <DemoDataSection /> : null}
       <View style={styles.group}>
         <SectionHeader title={t('screens.profile.about')} />
         <Text variant="label" color="textSecondary" testID="profile-version">

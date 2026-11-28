@@ -42,6 +42,9 @@ Screen ──▶ hook (features/*) ──▶ repository (db/repositories) ──
   Switching account closes one file and opens another, so data cannot mix.
 - Each mutation writes the row and a `sync_outbox` entry in one SQLite transaction (from Phase 1b),
   so Phase 6 adds push/pull without touching repositories.
+- Screens read through live hooks (`src/db/live.ts`, `usePreferences`) and write only through
+  repositories or small action modules (`src/features/today/actions.ts`), so a change appears on
+  every screen that shows the row.
 - Conflicts: last-write-wins by `updated_at`; the losing version is kept in `sync_conflicts`
   (notes and journal get a visible conflict copy).
 
@@ -55,9 +58,11 @@ Root Stack (src/app/_layout.tsx)
 │   ├── [+]        quick-create sheet (not a route)
 │   ├── studio     Studio (segmented: projects / notes / journal / ideas)
 │   └── progress   Progress (segmented: goals / habits / finance / reviews)
+├── onboarding     first launch only: (tabs) redirects here while onboarded_at is empty
 ├── profile        opened from the header avatar (not a tab)
 ├── search         opened from the header search icon
-└── create/[kind]  quick-create forms (modal presentation)
+└── create/[kind]  quick-create forms (modal presentation): task and habit work (Phase 1c),
+                   the rest show "In development"; `?date=today|inbox`, `?name=` prefill
 ```
 
 Root providers, outside in: GestureHandlerRootView → SafeAreaProvider → ThemeProvider →
