@@ -1,6 +1,7 @@
 import type { Repositories } from '@/db/repositories';
 import { addDays, type Day } from '@/domain/dates';
 import { addMinutesIso, localToIso } from '@/domain/time';
+import { ensureFinanceCategories } from '@/features/finance/categories';
 import { completeOnboarding } from '@/features/onboarding/complete';
 
 /**
@@ -126,5 +127,103 @@ export function seedDemoData(
   repos.habitLogs.set({ habitId: water.id, logDate: today, quantity: 5 });
   repos.habitLogs.set({ habitId: read.id, logDate: today, quantity: 1 });
   repos.habitLogs.set({ habitId: french.id, logDate: today, quantity: 1 });
+
+  seedFinance(repos, today);
   return true;
+}
+
+/** Finance demo (approved design 22-finance): a month of transactions, a budget, a savings goal. */
+function seedFinance(repos: Repositories, today: Day): void {
+  ensureFinanceCategories(repos);
+  const byIcon = (scope: 'income' | 'expense', icon: string) =>
+    repos.categories.list(scope).find((c) => c.icon === icon)?.id ?? null;
+  const expense = (
+    days: number,
+    minor: number,
+    icon: string,
+    description: string,
+    paymentMethod: 'cash' | 'card',
+  ) =>
+    repos.transactions.create({
+      kind: 'expense',
+      amountMinor: minor,
+      currency: 'EUR',
+      occurredOn: addDays(today, -days),
+      categoryId: byIcon('expense', icon),
+      description,
+      paymentMethod,
+    });
+  expense(1, 850, 'food', 'Café Lune', 'cash');
+  expense(3, 3200, 'education', 'Art supplies', 'card');
+  expense(4, 1840, 'transport', 'Metro card', 'card');
+  expense(9, 4500, 'fashion', 'Vintage scarf', 'card');
+  expense(12, 2600, 'food', 'Groceries', 'card');
+  for (let m = 1; m <= 5; m++) {
+    expense(30 * m + 2, 22000 + m * 1500, 'housing', 'Studio rent share', 'card');
+    repos.transactions.create({
+      kind: 'income',
+      amountMinor: 70000 + m * 2500,
+      currency: 'EUR',
+      occurredOn: addDays(today, -30 * m - 1),
+      categoryId: byIcon('income', 'freelance'),
+      description: 'Freelance',
+      paymentMethod: 'bank_transfer',
+    });
+  }
+  repos.transactions.create({
+    kind: 'income',
+    amountMinor: 15000,
+    currency: 'EUR',
+    occurredOn: addDays(today, -1),
+    categoryId: byIcon('income', 'freelance'),
+    description: 'Freelance — logo design',
+    paymentMethod: 'card',
+  });
+  repos.recurring.create({
+    kind: 'expense',
+    amountMinor: 1099,
+    currency: 'EUR',
+    categoryId: byIcon('expense', 'subscriptions'),
+    description: 'Spotify',
+    paymentMethod: 'card',
+    rrule: 'FREQ=MONTHLY',
+    startDate: addDays(today, -40),
+  });
+  repos.recurring.generateDue(today);
+  repos.budgets.create({
+    categoryId: null,
+    amountMinor: 60000,
+    currency: 'EUR',
+    startMonth: today.slice(0, 7),
+  });
+  repos.budgets.create({
+    categoryId: byIcon('expense', 'food'),
+    amountMinor: 20000,
+    currency: 'EUR',
+    startMonth: today.slice(0, 7),
+  });
+  const paris = repos.savings.create({
+    name: 'Summer in Paris',
+    targetMinor: 200000,
+    currency: 'EUR',
+    deadline: addDays(today, 90),
+  });
+  repos.savings.addEntry({
+    savingsGoalId: paris.id,
+    kind: 'contribution',
+    amountMinor: 100000,
+    occurredOn: addDays(today, -27),
+  });
+  repos.savings.addEntry({
+    savingsGoalId: paris.id,
+    kind: 'withdrawal',
+    amountMinor: 5000,
+    occurredOn: addDays(today, -16),
+  });
+  repos.savings.addEntry({
+    savingsGoalId: paris.id,
+    kind: 'contribution',
+    amountMinor: 29000,
+    occurredOn: addDays(today, -3),
+  });
 }

@@ -1,6 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { EventForm } from '@/features/events/EventForm';
+import { TransactionForm } from '@/features/finance/TransactionForm';
 import { GoalForm } from '@/features/goals/GoalForm';
 import { HabitForm } from '@/features/habits/HabitForm';
 import { CreateScreen } from '@/features/quick-create/CreateScreen';
@@ -29,5 +30,7 @@ export default function CreateRoute() {
   if (kind === 'idea') return <IdeaForm />;
   // Goals work from Phase 4.
   if (kind === 'goal') return <GoalForm />;
+  // Finance works from Phase 5.
+  if (kind === 'expense' || kind === 'income') return <TransactionForm kind={kind} />;
   return <CreateScreen kind={kind} />;
 }

@@ -21,6 +21,7 @@ import { useRepositories } from '@/db/DatabaseProvider';
 import { useRepoQuery } from '@/db/useRepoQuery';
 import { diffDays, localDay } from '@/domain/dates';
 import { goalProgress } from '@/domain/goals';
+import { linkedSavingsRatio } from '@/features/goals/savingsLink';
 import { longDate } from '@/features/calendar/dateFormat';
 import { createTodayActions } from '@/features/today/actions';
 import { TaskRow } from '@/features/today/sections';
@@ -41,7 +42,7 @@ export function GoalScreen({ id }: { id: string }) {
   const [linking, setLinking] = useState(false);
   const [current, setCurrent] = useState<string | null>(null);
   const data = useRepoQuery(
-    ['goals', 'goal_milestones', 'tasks'],
+    ['goals', 'goal_milestones', 'savings_goals', 'savings_entries', 'tasks'],
     (r) => {
       const goal = r.goals.get(id);
       if (!goal) return null;
@@ -51,7 +52,7 @@ export function GoalScreen({ id }: { id: string }) {
         milestones,
         tasks: r.goals.tasks(id).filter((x) => x.status !== 'cancelled'),
         linkable: r.goals.linkableTasks(),
-        ratio: goalProgress(goal, milestones),
+        ratio: goalProgress(goal, milestones, linkedSavingsRatio(r, goal)),
       };
     },
     [id],
@@ -77,8 +78,9 @@ export function GoalScreen({ id }: { id: string }) {
   const { goal, milestones, tasks, linkable, ratio } = data;
   const daysLeft = goal.targetDate ? diffDays(today, goal.targetDate) : null;
   const doneMilestones = milestones.filter((m) => m.completedAt).length;
-  const detail =
-    goal.progressMethod === 'milestones'
+  const detail = goal.savingsGoalId
+    ? t('progress.fromSavings')
+    : goal.progressMethod === 'milestones'
       ? t('progress.milestonesOf', { done: doneMilestones, total: milestones.length })
       : goal.progressMethod === 'numeric'
         ? `${goal.currentValue ?? 0} / ${goal.targetValue ?? '—'}${goal.unit ? ` ${goal.unit}` : ''}`
@@ -139,7 +141,7 @@ export function GoalScreen({ id }: { id: string }) {
         {ratio !== null ? (
           <ProgressBar value={ratio} accessibilityLabel={`${Math.round(ratio * 100)}%`} />
         ) : null}
-        {goal.progressMethod === 'manual' && goal.status === 'active' ? (
+        {goal.progressMethod === 'manual' && goal.status === 'active' && !goal.savingsGoalId ? (
           <View style={styles.stepper}>
             <IconButton
               icon={Minus}
@@ -168,7 +170,7 @@ export function GoalScreen({ id }: { id: string }) {
             />
           </View>
         ) : null}
-        {goal.progressMethod === 'numeric' && goal.status === 'active' ? (
+        {goal.progressMethod === 'numeric' && goal.status === 'active' && !goal.savingsGoalId ? (
           <TextField
             label={t('progress.currentValue', { unit: goal.unit ?? '' })}
             value={current ?? String(goal.currentValue ?? 0)}

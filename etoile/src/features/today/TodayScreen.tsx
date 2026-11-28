@@ -19,18 +19,18 @@ import { makeStyles } from '@/theme';
 import { HabitLogSheet } from './HabitLogSheet';
 import {
   HabitsSection,
-  LaterSection,
   ScheduleSection,
   TasksSection,
   QuickNoteSection,
   UpcomingSection,
 } from './sections';
 import { useToday } from './useToday';
+import { GlanceSection } from '@/features/finance/GlanceSection';
 
 /**
  * Today (SPEC §10): a magazine page for the day on real local data — schedule, tasks, habits (long
  * press opens the habit's statistics), upcoming project and goal deadlines (tap to open) and the
- * quick note. Month at a glance arrives with finance (Phase 5) and says so.
+ * quick note and the month at a glance (finance).
  */
 export function TodayScreen() {
   const styles = useStyles();
@@ -130,12 +130,7 @@ export function TodayScreen() {
             </View>
           )}
           <QuickNoteSection />
-          <LaterSection
-            title={t('today.glance')}
-            body={t('today.glanceLater')}
-            phase="5"
-            testID="today-glance"
-          />
+          <GlanceSection />
         </>
       )}
 

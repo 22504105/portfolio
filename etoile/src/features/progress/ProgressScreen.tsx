@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AppHeader } from '@/components/layout/AppHeader';
-import { InDevelopment } from '@/components/layout/InDevelopment';
 import { Screen } from '@/components/layout/Screen';
 import {
   Button,
@@ -21,11 +20,14 @@ import { usePreferences } from '@/db/hooks';
 import { useRepoQuery } from '@/db/useRepoQuery';
 import { addDays, diffDays, localDay } from '@/domain/dates';
 import { goalProgress } from '@/domain/goals';
+import { linkedSavingsRatio } from '@/features/goals/savingsLink';
 import { habitStats, weekCells } from '@/domain/habitStats';
 import { periodRange } from '@/domain/reviews';
 import { formatDay, weekdayName } from '@/features/calendar/dateFormat';
 import { t } from '@/i18n';
 import { makeStyles, useTheme } from '@/theme';
+
+import { FinanceOverview } from '@/features/finance/FinanceOverview';
 
 import { ReviewView } from './ReviewView';
 
@@ -55,15 +57,7 @@ export function ProgressScreen() {
       {section === 'overview' ? <Overview onOpenReviews={() => setSection('reviews')} /> : null}
       {section === 'goals' ? <Goals /> : null}
       {section === 'habits' ? <Habits /> : null}
-      {section === 'finance' ? (
-        <InDevelopment
-          eyebrow={t('screens.progress.finance')}
-          title={t('screens.progress.financeTitle')}
-          body={t('screens.progress.financeBody')}
-          phase="5"
-          testID="progress-finance"
-        />
-      ) : null}
+      {section === 'finance' ? <FinanceOverview /> : null}
       {section === 'reviews' ? <ReviewView /> : null}
     </Screen>
   );
@@ -75,12 +69,16 @@ export function GoalRow({ id }: { id: string }) {
   const styles = useStyles();
   const today = localDay(new Date());
   const data = useRepoQuery(
-    ['goals', 'goal_milestones'],
+    ['goals', 'goal_milestones', 'savings_goals', 'savings_entries'],
     (r) => {
       const goal = r.goals.get(id);
       if (!goal) return null;
       const milestones = r.goalMilestones.list(id);
-      return { goal, milestones, ratio: goalProgress(goal, milestones) };
+      return {
+        goal,
+        milestones,
+        ratio: goalProgress(goal, milestones, linkedSavingsRatio(r, goal)),
+      };
     },
     [id],
   );

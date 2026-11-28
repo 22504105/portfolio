@@ -14,6 +14,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QuickCreateSheet } from '@/components/layout/QuickCreateSheet';
 import { DatabaseProvider } from '@/db/DatabaseProvider';
 import { PreferencesBridge } from '@/db/PreferencesBridge';
+import { RecurringBridge } from '@/features/finance/RecurringBridge';
 import { ToastProvider } from '@/components/ui';
 import { ThemeProvider, useEtoileFonts, useTheme } from '@/theme';
 
@@ -61,6 +62,7 @@ function ThemedApp() {
           <Stack.Screen name="project/[id]/edit" options={{ presentation: 'modal' }} />
           <Stack.Screen name="goal/[id]/edit" options={{ presentation: 'modal' }} />
           <Stack.Screen name="habit/[id]/edit" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="transaction/[id]" options={{ presentation: 'modal' }} />
         </Stack>
         <QuickCreateSheet />
       </ToastProvider>
@@ -81,6 +83,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ThemeProvider>
           <DatabaseProvider>
+            <RecurringBridge />
             <PreferencesBridge>
               <ThemedApp />
             </PreferencesBridge>
