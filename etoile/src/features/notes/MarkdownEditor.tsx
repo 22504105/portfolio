@@ -7,7 +7,7 @@ import {
   ListOrdered,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { applyFormat, continueList, type Format, type Selection } from '@/domain/markdown';
@@ -46,12 +46,28 @@ export function MarkdownEditor({
   const [selection, setSelection] = useState<Selection>({ start: value.length, end: value.length });
   const [controlled, setControlled] = useState<Selection | undefined>(undefined);
 
+  // Latest text and selection, read after the keyboard has committed the word being composed.
+  const latest = useRef({ value, selection });
+  useEffect(() => {
+    latest.current = { value, selection };
+  }, [value, selection]);
+
   const apply = (format: Format) => {
-    const edit = applyFormat(value, selection, format);
-    onChange(edit.text);
-    setSelection(edit.selection);
-    setControlled(edit.selection);
-    inputRef.current?.focus();
+    // Found on the emulator: while a word is still being composed (underlined in Gboard) the
+    // keyboard re-sends it after our edit and the toolbar change is lost. Blurring first commits
+    // the composition; the format is applied a moment later to the committed text.
+    const focused = inputRef.current?.isFocused() ?? false;
+    if (focused) inputRef.current?.blur();
+    setTimeout(
+      () => {
+        const edit = applyFormat(latest.current.value, latest.current.selection, format);
+        onChange(edit.text);
+        setSelection(edit.selection);
+        setControlled(edit.selection);
+        inputRef.current?.focus();
+      },
+      focused ? 60 : 0,
+    );
   };
 
   return (

@@ -29,3 +29,8 @@ Things known to need attention on iPhone. Android is the only tested platform un
   `ScrollView` for the week; check scrolling feel and slot accuracy on iPhone.
 - **Drag reorder** (`ReorderableList`): long-press activation inside a `ScrollView`; check it does
   not fight the scroll gesture or iOS long-press menus.
+- **Photos (Phase 3)**: `expo-image-picker` with `photosPermission` set in `app.config.ts`; iOS shows
+  the limited-library prompt. Check multi-select, HEIC files (the copy keeps the extension) and that
+  images in `documents/attachments` survive app updates.
+- **Markdown editor**: the toolbar blurs the input before formatting to commit the keyboard's
+  composition (Gboard); check iOS predictive text and that focus returns smoothly.

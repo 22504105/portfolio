@@ -54,10 +54,15 @@ One phase at a time; each phase ends with a report and a stop for review.
       upcoming deadlines
 - [x] JSON export, backup to the device, validated restore with a safety copy (D-033)
 
-## Phase 3 — Studio
+## Phase 3 — Studio ✅
 
-- [ ] Projects (list + Kanban, milestones, progress), notes (Markdown, autosave), journal, ideas
-      with conversion, local image attachments
+- [x] Projects: list, workspace (overview, tasks list + board, milestones, notes, files), progress
+      by tasks or milestones, deadline in the calendar, project picker in the task form
+- [x] Notes: Markdown editor with toolbar, read mode with tappable checklists, debounced autosave with
+      status, pin / archive / duplicate / delete, tags, sort, search, project link (D-036)
+- [x] Journal: reading layout, mood, tags, filters (mood, tag, this month, text), hide previews
+- [x] Ideas: capture, types, conversion to note / task / project without duplication (D-037)
+- [x] Local image attachments (photo picker → documents folder); Today quick note
 
 ## Phase 4 — Goals, habits, reviews
 

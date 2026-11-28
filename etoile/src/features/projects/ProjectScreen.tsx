@@ -208,20 +208,14 @@ export function ProjectScreen({ id }: { id: string }) {
 
       {section === 'overview' ? (
         <View style={styles.block}>
-          <View style={styles.inline}>
-            {progress ? (
+          {progress ? (
+            <View style={styles.inline}>
               <ProgressRing done={progress.done} total={progress.total} size={56} />
-            ) : null}
-            <Text variant="label" color="textSecondary" style={styles.flex}>
-              {progress
-                ? t('a11y.progress', { done: progress.done, total: progress.total })
-                : t(
-                    project.progressMethod === 'tasks'
-                      ? 'studio.noTasksYet'
-                      : 'studio.noMilestonesYet',
-                  )}
-            </Text>
-          </View>
+              <Text variant="label" color="textSecondary" style={styles.flex}>
+                {t('a11y.progress', { done: progress.done, total: progress.total })}
+              </Text>
+            </View>
+          ) : null}
           <SectionHeader title={t('studio.nextTasks')} />
           {tasks
             .filter((x) => x.status !== 'completed')

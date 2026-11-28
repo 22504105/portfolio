@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useState, type ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -52,8 +52,8 @@ describe('MarkdownEditor', () => {
     const onValue = jest.fn();
     await renderThemed(<EditorHarness onValue={onValue} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Checklist' }));
-    expect(onValue).toHaveBeenLastCalledWith('- [ ] milk');
+    await waitFor(() => expect(onValue).toHaveBeenLastCalledWith('- [ ] milk'));
     await fireEvent.press(screen.getByRole('button', { name: 'Checklist' }));
-    expect(onValue).toHaveBeenLastCalledWith('milk');
+    await waitFor(() => expect(onValue).toHaveBeenLastCalledWith('milk'));
   });
 });
