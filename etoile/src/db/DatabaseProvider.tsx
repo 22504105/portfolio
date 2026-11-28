@@ -1,5 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import * as SplashScreen from 'expo-splash-screen';
+import { deleteDatabaseSync } from 'expo-sqlite';
 import {
   createContext,
   Fragment,
@@ -16,7 +17,7 @@ import { t } from '@/i18n';
 
 import { openAppDatabase, type OpenedDatabase } from './client';
 import { createRepositories, type Repositories } from './repositories';
-import { ownerUserId, type AppDb, type DbOwner } from './types';
+import { dbFileName, ownerUserId, type AppDb, type DbOwner } from './types';
 
 type DatabaseContextValue = {
   db: AppDb;
@@ -28,6 +29,13 @@ type DatabaseContextValue = {
 };
 
 const DatabaseContext = createContext<DatabaseContextValue | null>(null);
+
+const filesToRemove = new Set<string>();
+
+/** Deletes this owner's file from the device as soon as it is closed (SPEC §5.2, §9.2). */
+export function removeFileWhenClosed(owner: DbOwner): void {
+  filesToRemove.add(dbFileName(owner));
+}
 
 type OpenState = { owner: DbOwner; opened: OpenedDatabase } | { owner: DbOwner; error: unknown };
 
@@ -42,19 +50,38 @@ function open(owner: DbOwner): OpenState {
 }
 
 /**
- * Opens the guest database on start (SPEC §5.2) and provides repositories. Switching owner remounts
+ * Opens the account's (or the guest) database (SPEC §5.2) and provides repositories. Switching owner remounts
  * everything below (keyed by file name), so live queries re-subscribe to the new file and no data
  * from the previous user can stay on screen.
  */
-export function DatabaseProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<OpenState>(() => open({ kind: 'guest' }));
+export function DatabaseProvider({
+  owner: accountOwner = { kind: 'guest' },
+  children,
+}: {
+  /**
+   * The signed-in account's file, or the guest file (SPEC §5.2). The parent keys this provider by
+   * the owner, so signing in or out remounts everything and nothing of the previous owner stays.
+   */
+  owner?: DbOwner;
+  children: ReactNode;
+}) {
+  const [state, setState] = useState<OpenState>(() => open(accountOwner));
 
   const switchOwner = useCallback((owner: DbOwner) => setState(open(owner)), []);
 
-  // Closes the previous file whenever the owner changes, and the current one on unmount.
+  // Closes the previous file whenever the owner changes, and the current one on unmount; a file
+  // marked for removal ("Remove data from this device", account deletion) is deleted once closed.
   useEffect(
     () => () => {
-      if ('opened' in state) state.opened.close();
+      if (!('opened' in state)) return;
+      state.opened.close();
+      if (filesToRemove.delete(state.opened.fileName)) {
+        try {
+          deleteDatabaseSync(state.opened.fileName);
+        } catch (error) {
+          console.error('[db] could not remove the database file', error);
+        }
+      }
     },
     [state],
   );

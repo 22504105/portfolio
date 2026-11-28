@@ -1,6 +1,8 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 
+import { naturalId } from '@/domain/uuid';
+
 import { syncOutbox } from '../schema';
 import type { AppDb } from '../types';
 
@@ -28,7 +30,7 @@ export type SyncTable = SQLiteTable & {
 
 type Row = Record<string, unknown> & { id: string };
 
-function tableName(table: SQLiteTable): string {
+export function tableName(table: SQLiteTable): string {
   // Drizzle keeps the SQL name on a well-known symbol.
   return (table as unknown as Record<symbol, string>)[Symbol.for('drizzle:Name')];
 }
@@ -49,6 +51,20 @@ function writeOutbox(
       createdAt: ctx.now(),
     })
     .run();
+}
+
+/**
+ * Rows with a natural key get a deterministic id (D-041) so the same row created on two devices
+ * merges on sync; if that id is already taken here (e.g. the category was renamed and a new one
+ * reuses the old name), a random id is used instead.
+ */
+function pickId(tx: Executor, ctx: RepoContext, table: SyncTable, values: Record<string, unknown>) {
+  const natural = naturalId(tableName(table), values, ctx.userId);
+  if (natural) {
+    const taken = tx.select({ id: table.id }).from(table).where(eq(table.id, natural)).get();
+    if (!taken) return natural;
+  }
+  return ctx.newId();
 }
 
 function selectOwned(
@@ -75,7 +91,7 @@ export function insertSynced<T extends Row>(
 ): T {
   return ctx.db.transaction((tx) => {
     const now = ctx.now();
-    const id = ctx.newId();
+    const id = pickId(tx, ctx, table, values);
     tx.insert(table)
       .values({ ...values, id, userId: ctx.userId, createdAt: now, updatedAt: now, version: 1 })
       .run();

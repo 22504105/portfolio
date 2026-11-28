@@ -6,8 +6,8 @@ A local-first personal planner for Android: tasks, calendar, creative projects, 
 goals and habits, and manual finance — in a calm editorial design. Built with Expo (React Native)
 and TypeScript.
 
-**Status:** Phase 5 — manual finance (transactions, recurring, budgets, savings, CSV) on top of
-goals, habits and reviews (Phase 4), the Studio (Phase 3), the calendar and planner (Phase 2),
+**Status:** Phase 6 — accounts and cloud sync (Supabase; see `docs/supabase.md`) on top of manual
+finance (Phase 5), goals, habits and reviews (Phase 4), the Studio (Phase 3), the calendar and planner (Phase 2),
 onboarding and Today (1c), the local data layer (1b) and the app shell (1a). Product features
 arrive phase by phase; see [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) and
 [`docs/requirements.md`](docs/requirements.md).

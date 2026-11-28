@@ -405,3 +405,71 @@ categories through the polyfill.
 - Hide amounts uses the existing `user_preferences.hide_amounts`; the eye on Today and on the
   finance overview toggles it, and every amount then reads "•••".
 - Charts are plain `react-native-svg` (six-month bars) and Views (category bar) — no chart library.
+
+## D-041 — Sync design (2026-11-29)
+
+- **One schema, generated.** `supabase/migrations/*_etoile_init.sql` is generated from the Drizzle
+  schema (`src/sync/remoteSchema.ts`, `npm run supabase:schema`); a unit test fails if the committed
+  file differs. Row conversion (`src/sync/columns.ts`) uses the same column metadata.
+- **Server types:** `id`, `user_id` are `uuid` (`user_id` → `auth.users` on delete cascade, default
+  `auth.uid()`); `*_at` are `timestamptz` (normalised back to `toISOString()` on pull, so string
+  comparison stays exact); day columns are `date`; minor amounts `bigint` with `> 0` checks; enums
+  become `check` constraints. Other references stay `text` **without foreign keys**, so the server
+  never rejects a push because of order; the app keeps referential integrity.
+- **Deterministic ids for natural keys** (`src/domain/uuid.ts`, UUID v5): preferences and profile
+  (per user), notification settings, categories (scope + name), tags (name, case-insensitive),
+  reflections (date), habit logs (habit + day), event exceptions, note/journal tags and generated
+  recurring transactions. The same row created on two devices therefore has the same id and merges
+  by last-write-wins instead of failing a unique index; the server has no natural-key unique
+  indexes (they could only block a device's whole outbox). If the derived id is already taken
+  locally (a renamed category's old name reused), a random id is used.
+- **Last-write-wins** by the client's `updated_at`, enforced twice: the server trigger keeps the
+  newer row when an older write arrives (and bumps `server_updated_at` so every device pulls the
+  winner); the engine compares what the server returned with what it sent. A losing local version
+  is never silently dropped: it goes to `sync_conflicts`, or — for notes and journal entries — into
+  a visible "conflict copy" (a new row that syncs). Owner and id can never change on the server.
+- **Push:** outbox entries collapsed to the current row per (table, id), upserted per table in
+  chunks of 200; entries are deleted only after the server confirmed them (retries are idempotent).
+  Retryable errors (network, timeouts, 429, 5xx) stop the push and back off 2 s → 5 min; a
+  permanent error (4xx, constraint) is isolated row by row and the row is set aside in
+  `sync_conflicts` as "refused", so one bad row never blocks sync.
+- **Pull:** per table, rows with `server_updated_at` after the cursor (re-reading a 2 s overlap so
+  rows committed late are not missed; re-applying is idempotent), 500 per page, one transaction per
+  page; pulled rows never enter the outbox.
+- **Triggers:** opening the account file, app foreground, network reconnect (NetInfo), local writes
+  (outbox change listener, debounced 3 s), manual Retry. Status: Synced · Syncing · Offline · Sync
+  failed; a guest shows "saved on this device".
+- **Restore while signed in:** restored rows are re-stamped as the newest versions and queued; pull
+  cursors are reset. A restore never deletes cloud data — rows created after the backup come back.
+- **Attachments:** uploaded to the private bucket at `<user id>/<attachment id>.<ext>` after the row
+  exists; `storage_path` syncs; other devices download missing files into the documents folder and
+  set `local_uri` locally (a device path, written without an outbox entry).
+- **Tombstones** sync as ordinary updates; `etoile_purge_tombstones()` hard-deletes them after 30
+  days on the server (schedule with pg_cron, optional).
+
+## D-042 — Accounts and guest data (2026-11-29)
+
+- Supabase Auth, email + password, email confirmation on, PKCE flow; verification and reset links
+  open the app (`etoile://auth-callback`, `etoile://reset-password`) and are exchanged for a session
+  on the device that asked for them. The session is stored in SecureStore, split into 1.8 KB chunks
+  (SecureStore's value limit is about 2 KB; a session is larger). `src/account/AuthProvider.tsx` is
+  the only place that knows Supabase — Google / Apple sign-in can be added there.
+- Without `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` the app is exactly the
+  local app; account screens say accounts are not set up (no dead buttons).
+- One file per owner (SPEC §5.2): the database provider is keyed by the account, so signing in or
+  out remounts the app on the other file. Logout asks: keep this account's data on the phone or
+  remove it (the file is deleted after it is closed).
+- **Sign-up from guest:** the guest data is copied into the new account at the first sign-in (the
+  sign-up marks the user id in SecureStore), with the account's ids for natural-key rows and
+  references rewritten; everything is queued; the guest file is deleted only after the first
+  successful full push.
+- **Existing account + guest data:** after the first successful pull (so the account's own
+  preferences and categories are known), a dialog asks "Merge into this account" or "Keep
+  separate" — never silent; Android back = keep separate. The choice is stored in the account file.
+  Merge keeps the account's preferences and profile; same-named categories and tags become one.
+- **Account deletion:** Edge Function `delete-account` identifies the user from their JWT, removes
+  their files, then deletes the auth user (rows cascade). The service-role key exists only inside
+  the function on Supabase. The app then signs out and deletes the account's local file.
+- **Security test:** no Docker on the build machine, so `npm run test:rls` runs the real migration
+  on embedded PostgreSQL with a Supabase shim and checks every table and the bucket (also in CI);
+  `npm run test:rls:live` repeats the checks through the public API on the real project.

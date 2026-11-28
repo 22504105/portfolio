@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { InDevelopment } from '@/components/layout/InDevelopment';
+import { AccountSection } from '@/features/account/AccountSection';
 import { Screen } from '@/components/layout/Screen';
 import { TopBar } from '@/components/layout/TopBar';
 import { ListRow, SectionHeader, Select, Text } from '@/components/ui';
@@ -41,9 +42,10 @@ export function ProfileScreen() {
         eyebrow={t('screens.profile.eyebrow')}
         title={t('screens.profile.title')}
         body={t('screens.profile.body')}
-        phase="1b–7"
+        phase="7"
         testID="profile-in-development"
       />
+      <AccountSection />
       <View style={styles.group}>
         <SectionHeader title={t('screens.profile.appearance')} />
         <Select<ThemePreference>

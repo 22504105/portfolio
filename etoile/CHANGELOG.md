@@ -2,6 +2,20 @@
 
 ## 0.1.0 — unreleased
 
+### Phase 6 — accounts and sync
+
+- Create an account, confirm your email, sign in, reset or change the password, log out (keep or
+  remove this phone's data) and delete the account with everything in it.
+- Everything you created as a guest moves into your new account; when you sign into an existing
+  account, ÉTOILE asks whether to merge or keep it separate.
+- Cloud sync across devices: works offline, syncs when you come back, shows Synced / Syncing /
+  Offline / Sync failed with Retry. When two devices edit the same thing, the newest edit wins and
+  the other version is kept — notes and journal entries as a visible copy, the rest in Data → Sync
+  conflicts, where you can restore it.
+- Images attached to notes, journal entries and projects sync too.
+- Accounts work once the Supabase project is set up (see docs/supabase.md); until then ÉTOILE stays
+  a fully local app and says so.
+
 ### Phase 5 — finance
 
 - Finance in Progress: income, expenses and net this month per currency, spending by category, a

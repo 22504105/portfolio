@@ -9,5 +9,5 @@
     "types": ["jest"]
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", "design", "dist", "android", "ios"]
+  "exclude": ["node_modules", "design", "dist", "android", "ios", "supabase/functions"]
 }
