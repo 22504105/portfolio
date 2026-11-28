@@ -1,8 +1,18 @@
 import { router } from 'expo-router';
 import { Check, Plus } from 'lucide-react-native';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
-import { Button, Checkbox, Chip, EntityMarker, SectionHeader, Text } from '@/components/ui';
+import {
+  Button,
+  Checkbox,
+  Chip,
+  EntityMarker,
+  SectionHeader,
+  Text,
+  useToast,
+} from '@/components/ui';
+import { useRepositories } from '@/db/DatabaseProvider';
 import type { Deadline, Task } from '@/db/repositories';
 import { diffDays, type Day } from '@/domain/dates';
 import type { EventEntry } from '@/domain/agenda';
@@ -379,6 +389,40 @@ export function UpcomingSection({ deadlines, day }: { deadlines: Deadline[]; day
   );
 }
 
+/** Quick note (SPEC §10): an inline field that creates a note in the Studio. */
+export function QuickNoteSection() {
+  const styles = useStyles();
+  const theme = useTheme();
+  const repos = useRepositories();
+  const toast = useToast();
+  const [text, setText] = useState('');
+  const save = () => {
+    const body = text.trim();
+    if (!body) return;
+    const note = repos.notes.create({ bodyMd: body });
+    setText('');
+    toast({ message: t('today.noteSaved'), onUndo: () => repos.notes.remove(note.id) });
+  };
+  return (
+    <View style={styles.section} testID="today-quick-note">
+      <SectionHeader title={t('today.quickNote')} />
+      <TextInput
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={save}
+        placeholder={t('today.quickNotePlaceholder')}
+        placeholderTextColor={theme.colors.textSecondary}
+        returnKeyType="done"
+        submitBehavior="blurAndSubmit"
+        maxLength={5_000}
+        accessibilityLabel={t('today.quickNote')}
+        style={styles.quickNote}
+        testID="today-quick-note-input"
+      />
+    </View>
+  );
+}
+
 /** A section whose feature ships in a later phase: honest, quiet, no fake data. */
 export function LaterSection({
   title,
@@ -446,4 +490,11 @@ const useStyles = makeStyles((t) => ({
     gap: t.spacing.xs,
   },
   later: { gap: t.spacing.xxs, paddingVertical: t.spacing.xs },
+  quickNote: {
+    ...t.typography.diary,
+    color: t.colors.text,
+    borderBottomWidth: t.borderWidth.hairline,
+    borderBottomColor: t.colors.border,
+    paddingVertical: t.spacing.xs,
+  },
 }));

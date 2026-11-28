@@ -53,6 +53,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     '@react-native-community/datetimepicker',
+    [
+      'expo-image-picker',
+      {
+        // iOS asks for photo access; Android 13+ uses the system photo picker (no permission).
+        photosPermission:
+          'ÉTOILE attaches the images you choose to your notes, journal and projects.',
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

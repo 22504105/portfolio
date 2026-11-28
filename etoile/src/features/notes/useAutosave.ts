@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { createAutosaver, type AutosaveStatus, type Autosaver } from '@/domain/autosave';
@@ -7,30 +7,44 @@ import { createAutosaver, type AutosaveStatus, type Autosaver } from '@/domain/a
 /**
  * Autosave for editors (SPEC §12.2): debounced ~800 ms writes, plus an immediate save when the
  * screen loses focus, the app goes to background, or the screen unmounts — so leaving a note never
- * loses text. `save` always receives the latest value.
+ * loses text. `save` always receives the latest value. The autosaver is created on first use; refs
+ * are only touched in callbacks and effects, never during render (React Compiler rule).
  */
 export function useAutosave<T>(save: (value: T) => void, delay = 800) {
-  // A stable holder (not a ref) so the autosaver always calls the latest `save`.
-  const [holder] = useState(() => ({ save }));
-  useEffect(() => {
-    holder.save = save;
-  }, [holder, save]);
+  const saveRef = useRef(save);
+  const saverRef = useRef<Autosaver<T> | null>(null);
   const [status, setStatus] = useState<AutosaveStatus>('idle');
-  const [saver] = useState<Autosaver<T>>(() =>
-    createAutosaver<T>({ save: (v) => holder.save(v), delay, onStatus: setStatus }),
+
+  useEffect(() => {
+    saveRef.current = save;
+  }, [save]);
+
+  const change = useCallback(
+    (value: T) => {
+      if (!saverRef.current) {
+        saverRef.current = createAutosaver<T>({
+          save: (v) => saveRef.current(v),
+          delay,
+          onStatus: setStatus,
+        });
+      }
+      saverRef.current.change(value);
+    },
+    [delay],
   );
+  const flush = useCallback(() => saverRef.current?.flush(), []);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') saver.flush();
+      if (state !== 'active') saverRef.current?.flush();
     });
     return () => {
       sub.remove();
-      saver.dispose();
+      saverRef.current?.dispose();
     };
-  }, [saver]);
+  }, []);
 
-  useFocusEffect(useCallback(() => () => saver.flush(), [saver]));
+  useFocusEffect(useCallback(() => () => saverRef.current?.flush(), []));
 
-  return { change: saver.change, flush: saver.flush, status };
+  return { change, flush, status };
 }

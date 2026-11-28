@@ -3,7 +3,14 @@ import { View } from 'react-native';
 
 import { AppHeader } from '@/components/layout/AppHeader';
 import { Screen } from '@/components/layout/Screen';
-import { Chip, EditorialHeader, ProgressRing, Skeleton } from '@/components/ui';
+import {
+  Chip,
+  EditorialHeader,
+  ProgressRing,
+  SectionHeader,
+  Skeleton,
+  Text,
+} from '@/components/ui';
 import type { Habit } from '@/db/repositories';
 import { dayPart, frenchEyebrow } from '@/domain/greeting';
 import { currentLocale, t } from '@/i18n';
@@ -15,6 +22,7 @@ import {
   LaterSection,
   ScheduleSection,
   TasksSection,
+  QuickNoteSection,
   UpcomingSection,
 } from './sections';
 import { useToday } from './useToday';
@@ -114,19 +122,14 @@ export function TodayScreen() {
           {today.deadlines.length ? (
             <UpcomingSection deadlines={today.deadlines} day={today.day} />
           ) : (
-            <LaterSection
-              title={t('today.upcoming')}
-              body={t('today.upcomingLater')}
-              phase="3–4"
-              testID="today-upcoming"
-            />
+            <View style={styles.section} testID="today-upcoming">
+              <SectionHeader title={t('today.upcoming')} />
+              <Text variant="label" color="textSecondary">
+                {t('today.noDeadlines')}
+              </Text>
+            </View>
           )}
-          <LaterSection
-            title={t('today.quickNote')}
-            body={t('today.quickNoteLater')}
-            phase="3"
-            testID="today-quick-note"
-          />
+          <QuickNoteSection />
           <LaterSection
             title={t('today.glance')}
             body={t('today.glanceLater')}
@@ -149,4 +152,5 @@ export function TodayScreen() {
 const useStyles = makeStyles((t) => ({
   top: { gap: t.spacing.md, paddingTop: t.spacing.xs },
   loading: { gap: t.spacing.sm },
+  section: { gap: t.spacing.xs },
 }));
