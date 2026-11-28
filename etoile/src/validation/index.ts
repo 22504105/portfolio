@@ -190,6 +190,7 @@ export const taskFormSchema = z
     categoryId: id.nullable(),
     description: z.string().max(20_000),
     rrule: z.string().max(500).nullable(),
+    projectId: id.nullable(),
   })
   .refine((v) => v.dateMode !== 'pick' || v.pickedDate !== null, {
     message: 'Pick a date',

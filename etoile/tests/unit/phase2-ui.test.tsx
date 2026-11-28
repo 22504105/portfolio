@@ -182,6 +182,7 @@ describe('task form values for editing', () => {
       categoryId: null,
       description: null,
       rrule: null,
+      projectId: null,
     };
     expect(taskToForm({ ...base, date: '2026-11-28' }, '2026-11-28').dateMode).toBe('today');
     expect(taskToForm({ ...base, date: '2026-11-29' }, '2026-11-28').dateMode).toBe('tomorrow');
