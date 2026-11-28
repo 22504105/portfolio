@@ -224,3 +224,57 @@ export const habitFormSchema = z
     path: ['weekdays'],
   });
 export type HabitFormValues = z.infer<typeof habitFormSchema>;
+
+/* Phase 2: subtasks, events, reflections. */
+
+export const subtaskInputSchema = z.object({
+  taskId: id,
+  title: z.string().trim().min(1).max(500),
+  sortOrder: z.number().int().optional(),
+});
+export type SubtaskInput = z.infer<typeof subtaskInputSchema>;
+
+const ianaZone = z.string().min(1).max(64);
+
+const eventBase = z.object({
+  title,
+  description: optionalText,
+  location: z.string().max(500).nullish(),
+  allDay: z.boolean().default(false),
+  startAt: isoTimestamp,
+  endAt: isoTimestamp,
+  timezone: ianaZone,
+  categoryId: id.nullish(),
+  color: z.string().max(20).nullish(),
+  rrule: z.string().max(500).nullish(),
+});
+export const eventInputSchema = eventBase.refine((e) => e.startAt <= e.endAt, {
+  message: 'End must not be before start',
+  path: ['endAt'],
+});
+export type EventInput = z.input<typeof eventInputSchema>;
+export const eventPatchSchema = eventBase.extend({ allDay: z.boolean() }).partial();
+export type EventPatch = z.input<typeof eventPatchSchema>;
+
+export const occurrencePatchSchema = z
+  .object({
+    title: z.string().trim().min(1).max(500),
+    startAt: isoTimestamp,
+    endAt: isoTimestamp,
+    location: z.string().max(500).nullable(),
+    description: z.string().max(20_000).nullable(),
+  })
+  .partial();
+export type OccurrencePatch = z.infer<typeof occurrencePatchSchema>;
+
+const scale = z.number().int().min(1).max(5).nullish();
+const reflectionText = z.string().max(5_000).nullish();
+export const reflectionInputSchema = z.object({
+  mood: scale,
+  energy: scale,
+  achievements: reflectionText,
+  challenges: reflectionText,
+  gratitude: reflectionText,
+  notes: reflectionText,
+});
+export type ReflectionInput = z.infer<typeof reflectionInputSchema>;

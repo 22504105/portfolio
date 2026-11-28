@@ -112,7 +112,7 @@ describe('tasks repository', () => {
     const { repos } = createTestContext(db);
     const task = repos.tasks.create({ title: 'Draft' });
     const renamed = repos.tasks.update(task.id, { title: 'Final' })!;
-    const done = repos.tasks.complete(task.id)!;
+    const done = repos.tasks.complete(task.id).task!;
 
     expect(renamed.version).toBe(2);
     expect(renamed.updatedAt > task.updatedAt).toBe(true);
