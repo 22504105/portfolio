@@ -42,7 +42,7 @@ export function DataScreen() {
   const { db, userId } = useDatabase();
   const toast = useToast();
   const sync = useSync();
-  const conflictCount = useRepoQuery(['sync_conflicts'], () => listConflicts(db).length, [db]);
+  const conflictCount = useRepoQuery(['sync_conflicts'], () => listConflicts(db).length, []);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Validated | null>(null);
   const [safetyCopy, setSafetyCopy] = useState<Awaited<ReturnType<typeof saveBackupFile>> | null>(

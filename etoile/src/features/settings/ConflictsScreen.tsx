@@ -18,7 +18,7 @@ export function ConflictsScreen() {
   const styles = useStyles();
   const { db } = useDatabase();
   const toast = useToast();
-  const items = useRepoQuery(['sync_conflicts', 'sync_outbox'], () => listConflicts(db), [db]);
+  const items = useRepoQuery(['sync_conflicts', 'sync_outbox'], () => listConflicts(db), []);
 
   return (
     <Screen header={<TopBar title={t('data.title')} />} testID="screen-conflicts">

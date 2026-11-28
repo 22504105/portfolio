@@ -17,7 +17,9 @@ Deno.serve(async (req) => {
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-  const asUser = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
+  const asUser = createClient(url, anonKey, {
+    global: { headers: { Authorization: authorization } },
+  });
   const { data, error } = await asUser.auth.getUser();
   if (error || !data.user) return json(401, { error: 'unauthorized' });
   const userId = data.user.id;
@@ -25,7 +27,9 @@ Deno.serve(async (req) => {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
   // Files live under "<user id>/"; remove them page by page.
   for (;;) {
-    const { data: files, error: listError } = await admin.storage.from(BUCKET).list(userId, { limit: 100 });
+    const { data: files, error: listError } = await admin.storage
+      .from(BUCKET)
+      .list(userId, { limit: 100 });
     if (listError) return json(500, { error: 'storage_list_failed' });
     if (!files || files.length === 0) break;
     const { error: removeError } = await admin.storage

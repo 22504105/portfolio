@@ -122,3 +122,12 @@ handled by restoring the tombstone instead of inserting a duplicate.
 2. `npm run db:generate` (SQL + bundle). Never edit generated SQL by hand; never drop user data
    without a data-preserving step.
 3. Repository tests run the new migration on a real SQLite database (`tests/db`).
+
+## Remote mirror (Phase 6)
+
+Supabase Postgres mirrors every synced table (generated from this schema, `npm run
+supabase:schema` → `supabase/migrations/`), plus `server_updated_at` (pull cursor, set by a
+trigger that also enforces last-write-wins), RLS on every table and the private `attachments`
+bucket. Differences from the local file and why: D-041. Rows with a natural key have deterministic
+ids (UUID v5 of the key) so the same row created on two devices merges. Local-only:
+`sync_outbox`, `sync_state`, `sync_conflicts`, `app_meta` (guest import / decision flags).

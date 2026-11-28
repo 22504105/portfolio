@@ -87,9 +87,18 @@ One phase at a time; each phase ends with a report and a stop for review.
 - [x] Overview per currency with SVG six-month chart and category split; reviews show money
 - [x] Today "Month at a glance" with hide amounts; CSV export (UTF-8 BOM) via the share sheet
 
-## Phase 6 — Supabase, accounts, sync
+## Phase 6 — Supabase, accounts, sync ✅ (needs the owner's Supabase project to go live)
 
-- [ ] Remote schema + RLS + storage policies, auth, guest → account, sync engine, two-account test
+- [x] Remote schema generated from the local one (+ `server_updated_at`, LWW trigger, RLS on every
+      table, private bucket with per-user policies, tombstone purge) — D-041
+- [x] Deterministic ids for natural-key rows; sync engine (push with retry/backoff, pull by cursor,
+      LWW + `sync_conflicts`, conflict copies for notes/journal, tombstones), status + Retry
+- [x] Auth (sign up, confirm, sign in, reset, change password, log out keep/remove, delete account
+      via Edge Function), session in SecureStore, one DB file per account — D-042
+- [x] Guest → account: copy on sign-up, merge / keep separate on login; conflicts viewer in Data;
+      attachment upload/download
+- [x] Security test on real PostgreSQL in CI (270 checks) + live check script for the real project
+- [ ] Live run against the owner's Supabase project (values and steps in `docs/supabase.md`)
 
 ## Phase 7 — Notifications, lock, search, polish
 
