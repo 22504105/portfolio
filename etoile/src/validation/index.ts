@@ -305,3 +305,97 @@ export const eventFormSchema = z
     { message: 'End must not be before start', path: ['endTime'] },
   );
 export type EventFormValues = z.infer<typeof eventFormSchema>;
+
+/* Phase 3: Studio. */
+
+const body = z.string().max(200_000);
+
+export const projectInputSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  description: optionalText,
+  categoryId: id.nullish(),
+  color: z.string().max(20).nullish(),
+  coverAttachmentId: id.nullish(),
+  startDate: dayString.nullish(),
+  deadline: dayString.nullish(),
+  priority: z.enum(PRIORITIES).optional(),
+  status: z.enum(['planned', 'in_progress', 'on_hold', 'completed', 'archived']).optional(),
+  progressMethod: z.enum(['tasks', 'milestones']).optional(),
+  sortOrder: z.number().int().optional(),
+});
+export type ProjectInput = z.infer<typeof projectInputSchema>;
+export const projectPatchSchema = projectInputSchema.partial();
+
+export const milestoneInputSchema = z.object({
+  projectId: id,
+  title: z.string().trim().min(1).max(300),
+  dueDate: dayString.nullish(),
+  sortOrder: z.number().int().optional(),
+});
+export type MilestoneInput = z.infer<typeof milestoneInputSchema>;
+
+export const noteInputSchema = z.object({
+  title: z.string().max(300).default(''),
+  bodyMd: body.default(''),
+  projectId: id.nullish(),
+  categoryId: id.nullish(),
+  pinned: z.boolean().optional(),
+});
+export type NoteInput = z.input<typeof noteInputSchema>;
+export const notePatchSchema = z
+  .object({
+    title: z.string().max(300),
+    bodyMd: body,
+    projectId: id.nullable(),
+    categoryId: id.nullable(),
+    pinned: z.boolean(),
+  })
+  .partial();
+export type NotePatch = z.infer<typeof notePatchSchema>;
+
+export const journalInputSchema = z.object({
+  title: z.string().max(300).default(''),
+  entryDate: dayString,
+  mood: z.number().int().min(1).max(5).nullish(),
+  bodyMd: body.default(''),
+});
+export type JournalInput = z.input<typeof journalInputSchema>;
+export const journalPatchSchema = z
+  .object({
+    title: z.string().max(300),
+    entryDate: dayString,
+    mood: z.number().int().min(1).max(5).nullable(),
+    bodyMd: body,
+  })
+  .partial();
+export type JournalPatch = z.infer<typeof journalPatchSchema>;
+
+export const IDEA_TYPE_VALUES = [
+  'design',
+  'fashion',
+  'music',
+  'acting',
+  'content',
+  'personal',
+] as const;
+export const ideaInputSchema = z.object({
+  title: z.string().trim().min(1).max(300),
+  body: z.string().max(5_000).nullish(),
+  ideaType: z.enum(IDEA_TYPE_VALUES).nullish(),
+});
+export type IdeaInput = z.infer<typeof ideaInputSchema>;
+export const ideaPatchSchema = ideaInputSchema.partial();
+
+export const tagNameSchema = z.string().trim().min(1).max(40);
+
+export const ATTACHMENT_ENTITIES = ['note', 'journal_entry', 'project'] as const;
+export const attachmentInputSchema = z.object({
+  entityType: z.enum(ATTACHMENT_ENTITIES),
+  entityId: id,
+  localUri: z.string().min(1).max(2_000),
+  mimeType: z.string().min(1).max(100),
+  sizeBytes: z.number().int().min(0).nullish(),
+  width: z.number().int().min(0).nullish(),
+  height: z.number().int().min(0).nullish(),
+});
+export type AttachmentInput = z.infer<typeof attachmentInputSchema>;
