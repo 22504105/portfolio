@@ -165,3 +165,62 @@ export const habitLogInputSchema = z.object({
   quantity: z.number().int().min(1).max(100_000),
 });
 export type HabitLogInput = z.infer<typeof habitLogInputSchema>;
+
+/*
+ * Form schemas (Phase 1c). They validate what the user typed; the mapping functions in
+ * src/features/{tasks,habits} turn the values into repository input, which the repository parses
+ * again with the schemas above. The title, day and time rules are the same objects.
+ */
+
+export const TASK_DATE_MODES = ['today', 'tomorrow', 'pick', 'inbox'] as const;
+
+export const taskFormSchema = z
+  .object({
+    title,
+    dateMode: z.enum(TASK_DATE_MODES),
+    pickedDate: dayString.nullable(),
+    time: hhmm.nullable(),
+    durationMinutes: z
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 60)
+      .nullable(),
+    priority: z.enum(PRIORITIES),
+    categoryId: id.nullable(),
+    description: z.string().max(20_000),
+  })
+  .refine((v) => v.dateMode !== 'pick' || v.pickedDate !== null, {
+    message: 'Pick a date',
+    path: ['pickedDate'],
+  })
+  .refine((v) => v.time === null || v.dateMode !== 'inbox', {
+    message: 'A timed task needs a date',
+    path: ['time'],
+  });
+export type TaskFormValues = z.infer<typeof taskFormSchema>;
+
+export const habitFormSchema = z
+  .object({
+    name: habitBase.shape.name,
+    icon: z.string().max(40).nullable(),
+    color: z.string().max(20).nullable(),
+    categoryId: id.nullable(),
+    trackingType: z.enum(HABIT_TRACKING),
+    /** Typed text; parsed to an integer for count / duration. */
+    target: z.string().max(6),
+    unit: z.string().trim().max(20),
+    frequencyType: z.enum(HABIT_FREQUENCY),
+    weekdays: z.number().int().min(0).max(127),
+    timesPerWeek: z.number().int().min(1).max(7),
+    startDate: dayString,
+  })
+  .refine(
+    (v) => v.trackingType === 'done' || (/^\d+$/.test(v.target.trim()) && Number(v.target) >= 1),
+    { message: 'Target required', path: ['target'] },
+  )
+  .refine((v) => v.frequencyType !== 'weekdays' || v.weekdays > 0, {
+    message: 'Pick a weekday',
+    path: ['weekdays'],
+  });
+export type HabitFormValues = z.infer<typeof habitFormSchema>;

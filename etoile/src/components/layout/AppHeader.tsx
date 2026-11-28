@@ -2,13 +2,15 @@ import { router } from 'expo-router';
 import { Search, User } from 'lucide-react-native';
 import { View } from 'react-native';
 
-import { IconButton, Text } from '@/components/ui';
+import { Chip, IconButton, Text } from '@/components/ui';
+import { useDatabase } from '@/db/DatabaseProvider';
 import { t } from '@/i18n';
 import { makeStyles } from '@/theme';
 
 /** ÉTOILE ✦ wordmark · search · avatar (profile is not a tab — SPEC §8). */
 export function AppHeader() {
   const styles = useStyles();
+  const { owner } = useDatabase();
   return (
     <View style={styles.root}>
       <View style={styles.wordmark} accessibilityRole="header" accessibilityLabel={t('brand.name')}>
@@ -18,6 +20,9 @@ export function AppHeader() {
         <Text variant="label" color="rosewood">
           ✦
         </Text>
+        {owner.kind === 'demo' ? (
+          <Chip label={t('demo.badge')} tone="blush" testID="header-demo-badge" />
+        ) : null}
       </View>
       <View style={styles.actions}>
         <IconButton

@@ -1,52 +1,134 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { View } from 'react-native';
 
 import { AppHeader } from '@/components/layout/AppHeader';
-import { InDevelopment } from '@/components/layout/InDevelopment';
 import { Screen } from '@/components/layout/Screen';
-import { EditorialHeader } from '@/components/ui';
+import { Chip, EditorialHeader, ProgressRing, Skeleton } from '@/components/ui';
+import type { Habit } from '@/db/repositories';
 import { dayPart, frenchEyebrow } from '@/domain/greeting';
 import { currentLocale, t } from '@/i18n';
+import { makeStyles } from '@/theme';
 
-/** Re-render once a minute so the greeting follows the clock. */
-function useNow(intervalMs = 60_000): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), intervalMs);
-    return () => clearInterval(timer);
-  }, [intervalMs]);
-  return now;
-}
+import { HabitLogSheet } from './HabitLogSheet';
+import { HabitsSection, LaterSection, ScheduleSection, TasksSection } from './sections';
+import { useToday } from './useToday';
 
 /**
- * Today (SPEC §10). Phase 1a shows the real greeting and date; sections arrive with the data
- * layer (Phase 1b) and the dashboard (Phase 1c).
+ * Today (SPEC §10): a magazine page for the day on real local data. Schedule (timed tasks), Tasks
+ * and Habits work now; Upcoming deadlines, Quick note and Month at a glance arrive with their
+ * phases and say so instead of showing placeholder data.
  */
 export function TodayScreen() {
-  const now = useNow();
-  const part = dayPart(now.getHours());
+  const styles = useStyles();
+  const today = useToday();
+  const [logging, setLogging] = useState<{ habit: Habit; initial: number } | null>(null);
+
+  const part = dayPart(today.now.getHours());
   const date = new Intl.DateTimeFormat(currentLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-  }).format(now);
+  }).format(today.now);
+  const headline = today.name
+    ? t(`greeting.${part}Name`, { name: today.name })
+    : t(`greeting.${part}`);
+
+  const data = today.data;
+  const isBlank =
+    !!data && data.schedule.length === 0 && data.tasks.length === 0 && data.dueHabits.length === 0;
+  const doneParts = data
+    ? [
+        data.tasksDone ? t('count.tasks', { count: data.tasksDone }) : null,
+        data.habitsDone ? t('count.habits', { count: data.habitsDone }) : null,
+      ].filter((x): x is string => x !== null)
+    : [];
 
   return (
     <Screen header={<AppHeader />} testID="screen-today">
-      <EditorialHeader
-        eyebrow={t(`greeting.${frenchEyebrow(part)}`)}
-        headline={t(`greeting.${part}`)}
-        subtitle={date}
-        testID="today-greeting"
-      />
-      <InDevelopment
-        eyebrow={t('screens.today.eyebrow')}
-        title={t('screens.today.title')}
-        body={t('screens.today.body')}
-        phase="1c"
-        titleVariant="headline"
-        showStar={false}
-        testID="today-in-development"
+      <View style={styles.top}>
+        <EditorialHeader
+          eyebrow={t(`greeting.${frenchEyebrow(part)}`)}
+          headline={headline}
+          subtitle={date.charAt(0).toUpperCase() + date.slice(1)}
+          quote={isBlank ? t('today.quoteEmpty') : t('today.quote')}
+          action={
+            data?.completion ? (
+              <ProgressRing
+                done={data.completion.done}
+                total={data.completion.planned}
+                size={56}
+                testID="today-ring"
+              />
+            ) : undefined
+          }
+          testID="today-greeting"
+        />
+        {doneParts.length ? (
+          <Chip
+            label={`✦ ${t('today.completedToday', { list: doneParts.join(' · ') })}`}
+            tone="blush"
+            testID="today-summary"
+          />
+        ) : null}
+      </View>
+
+      {!data || !today.preferences ? (
+        <View style={styles.loading} testID="today-loading">
+          <Skeleton width="40%" />
+          <Skeleton />
+          <Skeleton width="80%" />
+        </View>
+      ) : (
+        <>
+          <ScheduleSection
+            tasks={data.schedule}
+            timeFormat={today.preferences.timeFormat as '24h' | '12h'}
+            onToggle={today.setTaskDone}
+            categoryName={today.categoryName}
+          />
+          <TasksSection
+            tasks={data.tasks}
+            onToggle={today.setTaskDone}
+            categoryName={today.categoryName}
+          />
+          <HabitsSection
+            habits={data.dueHabits}
+            hasAnyHabit={data.dueHabits.length > 0 || today.hasAnyHabit}
+            onToggle={today.toggleHabit}
+            onLog={(item) => setLogging({ habit: item.habit, initial: item.log?.quantity ?? 0 })}
+          />
+          <LaterSection
+            title={t('today.upcoming')}
+            body={t('today.upcomingLater')}
+            phase="3–4"
+            testID="today-upcoming"
+          />
+          <LaterSection
+            title={t('today.quickNote')}
+            body={t('today.quickNoteLater')}
+            phase="3"
+            testID="today-quick-note"
+          />
+          <LaterSection
+            title={t('today.glance')}
+            body={t('today.glanceLater')}
+            phase="5"
+            testID="today-glance"
+          />
+        </>
+      )}
+
+      <HabitLogSheet
+        habit={logging?.habit ?? null}
+        initial={logging?.initial ?? 0}
+        onSave={today.setHabitQuantity}
+        onClose={() => setLogging(null)}
       />
     </Screen>
   );
 }
+
+const useStyles = makeStyles((t) => ({
+  top: { gap: t.spacing.md, paddingTop: t.spacing.xs },
+  loading: { gap: t.spacing.sm },
+}));

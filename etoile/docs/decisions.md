@@ -179,3 +179,64 @@ removing a tag syncs as a tombstone like every other change (spec §19.2 allows 
 checks that both languages have the same keys and that Russian plural groups define one / few /
 many / other. A language change remounts the tree (languages change rarely; every string updates).
 Theme and language are stored in `user_preferences` and applied before the native splash hides.
+
+## D-024 — Forms: React Hook Form + Zod, outside the React Compiler (2026-11-28)
+
+Task and habit forms use React Hook Form with `zodResolver` (spec §4). Form schemas
+(`taskFormSchema`, `habitFormSchema` in `src/validation`) reuse the repository rules (title, day,
+HH:MM); small pure functions (`src/features/tasks/taskValues.ts`, `src/features/habits/habitValues.ts`)
+turn form values into repository input, which the repository validates again. React Hook Form keeps
+mutable state the React Compiler cannot track, so both form components start with `'use no memo'`
+and read values with `useWatch` / `Controller` only.
+
+## D-025 — Onboarding details (2026-11-28)
+
+- The draft and the current step live in a Zustand store (`src/stores/onboarding.ts`): choosing a
+  language applies it at once (stored in `user_preferences.language`), which remounts the tree
+  (D-023); the store keeps the step and the answers.
+- Everything else is saved only on "Start using ÉTOILE" (`completeOnboarding`), with `onboarded_at`
+  written last, so an interrupted save simply shows onboarding again. Repeating it creates no
+  duplicates (categories are unique per user, scope and name).
+- Interests create **project, idea and task** categories (spec: project/idea; task added so the
+  task form's category picker is useful from day one). The habit form's five categories from the
+  approved design (Wellness, Study, Creative, Health, Personal) are created as defaults. Names are
+  written in the onboarding language and are the user's data afterwards.
+- Planner hours use two hour steppers instead of the mock's single slider (exact values, large
+  fonts, adjustable for screen readers). Currency offers EUR, USD, GBP, RUB, BYN, TRY.
+- Routing: `(tabs)/_layout` redirects to `/onboarding` while `onboarded_at` is empty; the native
+  splash stays until preferences are read, so the redirect is not visible.
+
+## D-026 — Today in Phase 1c (2026-11-28)
+
+- Schedule shows **timed tasks** in time order; events join in Phase 2. Tasks shows untimed tasks
+  in manual order (`arrangeTodayTasks`). Cancelled tasks are neither shown nor counted.
+- Upcoming deadlines (Phases 3–4), Quick note (Phase 3, it creates a note) and Month at a glance
+  (Phase 5) render an honest "Coming in Phase N" line, not placeholder data. Hiding and reordering
+  sections (`dashboard_layout`) is Phase 7.
+- Write actions live in `src/features/today/actions.ts` (tested against SQLite): completing a task
+  or toggling a "done" habit gives haptic feedback and an Undo toast; count / duration habits open a
+  stepper sheet that writes once on Save / Mark complete / Clear (no row per tap).
+- Reads use live queries (`src/db/live.ts`), so any write through a repository updates Today.
+
+## D-027 — Demo data: separate file, development builds only (2026-11-28)
+
+`prepareDemoDatabase()` opens `etoile-demo.db` on its own, seeds it once (`seedDemoData`) and closes
+it; then the provider switches to the demo owner (live queries remount). Demo mode lasts until
+"Back to my data" or an app restart — start-up always opens the user's own file. Profile requires the
+section behind an **inline** build-time condition (`__DEV__ || process.env.EXPO_PUBLIC_APP_ENV ===
+'development'`) so Metro drops the module and the seed from the preview bundle (verified: the
+production export contains none of the sample titles). `APP_ENV` now defaults to `production`
+when the variable is unset, so a release built without it never shows development tools.
+
+## D-028 — Habit icon and colour stored as keys (2026-11-28)
+
+`habits.icon` stores a key (`book`, `water`, …) and `habits.color` a theme token name (`sage`,
+`rosewood`, …) from `src/features/habits/appearance.tsx`, never a hex value, so light and dark
+themes resolve the real colour. Unknown keys render nothing / fall back to `sage`.
+
+## D-029 — Quick-create forms as full-screen modal pages (2026-11-28)
+
+The mocks draw Task and Habit as tall bottom sheets over the dimmed screen. The forms are long
+(the habit form scrolls), use the keyboard and open native date/time dialogs, which our own
+`Modal`-based sheet (D-012) handles poorly; they are modal stack pages (`create/[kind]`) with the
+mock's header (Cancel · serif title · Save) instead. Android back = Cancel.

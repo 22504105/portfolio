@@ -6,15 +6,15 @@ A local-first personal planner for Android: tasks, calendar, creative projects, 
 goals and habits, and manual finance — in a calm editorial design. Built with Expo (React Native)
 and TypeScript.
 
-**Status:** Phase 1b — local data layer (SQLite, repositories, habit rules, en/ru) on top of the
-Phase 1a shell. Product features arrive phase
-by phase; see [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) and
+**Status:** Phase 1c — onboarding, the Today page on real local data, and working Task and Habit
+forms, on top of the local data layer (Phase 1b) and the app shell (Phase 1a). Product features
+arrive phase by phase; see [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) and
 [`docs/requirements.md`](docs/requirements.md).
 
 ## Stack
 
 Expo SDK 58 · React Native 0.88 · Expo Router · TypeScript (strict) · Reanimated 4 ·
-`@gorhom/bottom-sheet` · Lucide icons · Cormorant Garamond + Manrope · Jest + React Native Testing
+React Hook Form · Lucide icons · Cormorant Garamond + Manrope · Jest + React Native Testing
 Library · SQLite (expo-sqlite) + Drizzle · Zod · i18next (en/ru). Planned: Supabase (optional
 sync).
 
@@ -34,6 +34,8 @@ npm run android          # build + install a debug build on an emulator/phone
 
 ## Documentation
 
+- [`docs/setup.md`](docs/setup.md) — run it on an Android phone (development build, Wi-Fi / USB)
+- [`docs/deployment.md`](docs/deployment.md) — EAS and local APK builds, signing key, installing
 - [`docs/architecture.md`](docs/architecture.md) — layers, data flow, navigation
 - [`docs/database.md`](docs/database.md) — local schema and conventions
 - [`docs/design-system.md`](docs/design-system.md) — tokens, components, deviations from mock-ups

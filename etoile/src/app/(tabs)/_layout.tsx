@@ -1,9 +1,17 @@
+import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 
 import { TabBar } from '@/components/layout/TabBar';
+import { usePreferences } from '@/db/hooks';
 import { t } from '@/i18n';
 
 export default function TabsLayout() {
+  const preferences = usePreferences();
+  // The native splash stays up until preferences are read (PreferencesBridge), so this is not seen.
+  if (!preferences) return null;
+  // First launch → onboarding (SPEC §9.1); later launches → Today.
+  if (!preferences.onboardedAt) return <Redirect href="/onboarding" />;
+
   return (
     <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" options={{ title: t('tabs.today') }} />

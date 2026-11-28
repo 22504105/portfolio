@@ -2,6 +2,20 @@
 
 ## 0.1.0 — unreleased
 
+### Phase 1c — onboarding, Today, first forms
+
+- Onboarding: welcome, name and language, interests (create matching categories), planning rhythm
+  (first day of week, clock, planner hours, currency), summary. First launch opens it; afterwards
+  the app starts on Today.
+- Today on real local data: French eyebrow and a greeting with your name, daily completion ring,
+  schedule of timed tasks, tasks with one-tap complete and Undo, habits with one-tap complete or a
+  quantity stepper, calm empty states for a new page, honest "Coming in Phase N" for later sections.
+- Quick-create Task and Habit forms work; the other items still say "In development". No reminder
+  options are shown until notifications work.
+- Development builds: "Load demo data" opens a separate demo database (never in the preview APK).
+- Setup and deployment guides for Windows: development build, EAS preview APK, local Gradle
+  fallback, signing-key backup, installing and updating on the phone.
+
 ### Phase 1b — data layer
 
 - Local SQLite database (expo-sqlite + Drizzle) with every table of the data model, generated
