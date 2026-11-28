@@ -32,7 +32,11 @@ are covered by the live check below.
 `npm run test:rls:live` (`scripts/rls-live-check.ts`) — procedure in `docs/supabase.md` §6. It uses
 only the publishable key and two real test accounts, through the same client library as the app.
 
-Result: **not run yet** — the Supabase project does not exist yet (the owner creates it).
+Result (2026-11-29, project `etoile`, eu-central-1): **237 passed, 0 failed** — 29 tables × 8
+checks plus 5 storage checks, run with `RLS_KEEP=1` (nothing deleted by the script). The two test
+users were created for the run and removed afterwards with the owner's confirmation (their rows
+went with them by cascade; the test file was removed through the Storage API); afterwards: 0 test
+users, 0 test rows, 0 test files.
 
 ## 3. Manual procedure (if you prefer to see it yourself)
 

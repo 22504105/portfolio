@@ -21,6 +21,7 @@ import { columnsOf } from '../src/sync/columns';
 
 const URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
+const KEEP = process.env.RLS_KEEP === '1';
 
 let passed = 0;
 const failures: string[] = [];
@@ -124,9 +125,13 @@ async function main() {
     const rm = await A.client.storage.from('attachments').remove([path]);
     const stillThere = await B.client.storage.from('attachments').download(path);
     check('storage: A cannot delete B’s file', !stillThere.error, rm.error?.message);
-    await B.client.storage.from('attachments').remove([path]);
+    if (!KEEP) await B.client.storage.from('attachments').remove([path]);
+    else console.log(`kept test file: ${path}`);
   } finally {
-    for (const c of created.reverse()) await B.client.from(c.table).delete().eq('id', c.id);
+    // RLS_KEEP=1: leave the test rows (they go with the test users) — nothing is deleted.
+    if (!KEEP)
+      for (const c of created.reverse()) await B.client.from(c.table).delete().eq('id', c.id);
+    else console.log(`kept ${created.length} test rows of user B`);
   }
 
   console.log(`Live RLS check: ${passed} passed, ${failures.length} failed`);
