@@ -42,7 +42,9 @@ const toHhmm = (d: Date) =>
   `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const fromHhmm = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
-  return new Date(2000, 0, 1, h, m);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d;
 };
 
 /**

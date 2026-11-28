@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Screen } from '@/components/layout/Screen';
 import { TopBar } from '@/components/layout/TopBar';
@@ -84,16 +84,12 @@ export function InboxScreen() {
           }
           renderItem={(task: Task) => (
             <View style={styles.item}>
-              <Pressable
-                onPress={() => router.push({ pathname: '/task/[id]', params: { id: task.id } })}
-                accessibilityHint={t('inbox.openHint')}>
-                <TaskRow
-                  task={task}
-                  onToggle={actions.setTaskDone}
-                  trailing={undefined}
-                  testID={`inbox-task-${task.id}`}
-                />
-              </Pressable>
+              <TaskRow
+                task={task}
+                onToggle={actions.setTaskDone}
+                trailing={undefined}
+                testID={`inbox-task-${task.id}`}
+              />
               {planning === task.id ? (
                 <View style={styles.plan}>
                   <Chip

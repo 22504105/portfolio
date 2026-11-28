@@ -13,7 +13,7 @@ import { useCalendarStore, type CalendarView } from '@/stores/calendar';
 import { makeStyles } from '@/theme';
 
 import { DayView } from './DayView';
-import { formatDay, longDate, monthName } from './format';
+import { formatDay, monthName } from './format';
 import { MonthView } from './MonthView';
 import { WeekView } from './WeekView';
 
@@ -47,7 +47,7 @@ export function CalendarScreen() {
       : `${formatDay(days[0], { day: 'numeric', month: 'short' })} – ${formatDay(days[6], { day: 'numeric', month: 'short' })}`;
     subtitle = days[6].slice(0, 4);
   } else {
-    title = longDate(selectedDay);
+    title = formatDay(selectedDay, { weekday: 'short', day: 'numeric', month: 'long' });
   }
 
   const header = (
@@ -98,7 +98,17 @@ export function CalendarScreen() {
   return (
     <Screen header={<AppHeader />} scroll={false} testID="screen-calendar">
       {header}
-      {view === 'week' ? (
+      {view === 'day' ? (
+        <DayView
+          key={selectedDay as Day}
+          day={selectedDay}
+          today={today}
+          plannerStart={plannerStart}
+          plannerEnd={plannerEnd}
+          timeFormat={timeFormat}
+          now={now}
+        />
+      ) : view === 'week' ? (
         <WeekView
           anchor={selectedDay}
           today={today}
@@ -114,26 +124,14 @@ export function CalendarScreen() {
           style={styles.flex}
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}>
-          {view === 'month' ? (
-            <MonthView
-              month={selectedDay}
-              selectedDay={selectedDay}
-              today={today}
-              weekStart={weekStart}
-              timeFormat={timeFormat}
-              onOpenDay={openDay}
-            />
-          ) : (
-            <DayView
-              key={selectedDay as Day}
-              day={selectedDay}
-              today={today}
-              plannerStart={plannerStart}
-              plannerEnd={plannerEnd}
-              timeFormat={timeFormat}
-              now={now}
-            />
-          )}
+          <MonthView
+            month={selectedDay}
+            selectedDay={selectedDay}
+            today={today}
+            weekStart={weekStart}
+            timeFormat={timeFormat}
+            onOpenDay={openDay}
+          />
         </ScrollView>
       )}
     </Screen>

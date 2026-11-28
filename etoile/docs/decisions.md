@@ -296,3 +296,13 @@ share it. "Export all data (JSON)" writes the same format and opens the share sh
 - A timed task without an end is drawn with its estimate, or 30 minutes.
 - Drag reordering (own `ReorderableList`, D-004) in the Inbox and in subtasks; every row also offers
   "Move up / Move down" accessibility actions. Today keeps the manual order shared with the day view.
+
+## D-035 — Format wall times and plain dates in UTC (2026-11-28)
+
+Found on the emulator (Europe/Minsk): the planner hours 06:00–23:00 were shown as 05:00–22:00. The
+clock was formatted from a local `Date` on 1 January 2000, when Minsk was UTC+2; `Intl` applied that
+historical offset while Hermes' `Date` used today's +3. Wall times (`formatClock`) and plain dates
+(`formatDay`, weekday and month names) are now built with `Date.UTC` and formatted with
+`timeZone: 'UTC'`, so no zone rule can shift them; time pickers build their `Date` on today's date.
+Instants (event and task times) still format in the device zone. Date formatting lives in
+`src/features/calendar/dateFormat.ts` (no navigation imports, safe for any module).

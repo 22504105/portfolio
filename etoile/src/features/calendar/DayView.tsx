@@ -77,49 +77,28 @@ export function DayView({
     [repos, toast, day],
   );
 
-  return (
-    <View style={styles.root} testID="calendar-day">
-      {agenda?.allDay.length ? (
-        <View style={styles.allDay}>
-          {agenda.allDay.map((e) => (
-            <Pressable
-              key={e.key}
-              onPress={() => openEntry(e)}
-              accessibilityRole="button"
-              style={styles.allDayChip}>
-              <EntityMarker kind="event" size={8} />
-              <Text variant="label" numberOfLines={1} style={styles.flex}>
-                {e.title}
-              </Text>
-              <Text variant="caption" color="textSecondary">
-                {t('calendar.allDay')}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+  const allDayStrip = agenda?.allDay.length ? (
+    <View style={styles.allDay}>
+      {agenda.allDay.map((e) => (
+        <Pressable
+          key={e.key}
+          onPress={() => openEntry(e)}
+          accessibilityRole="button"
+          style={styles.allDayChip}>
+          <EntityMarker kind="event" size={8} />
+          <Text variant="label" numberOfLines={1} style={styles.flex}>
+            {e.title}
+          </Text>
+          <Text variant="caption" color="textSecondary">
+            {t('calendar.allDay')}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  ) : null;
 
-      <TimeGrid
-        days={[day]}
-        agendas={agendas}
-        timeZone={timeZone}
-        gridStart={gridStart}
-        gridEnd={hhmmToMinutes(plannerEnd)}
-        compact={false}
-        timeFormat={timeFormat}
-        now={now}
-        initialMinute={day === today ? nowMinutes - 60 : gridStart}
-        onPressEntry={openEntry}
-        onPressSlot={(d, minute) =>
-          router.push({
-            pathname: '/create/[kind]',
-            params: { kind: 'event', date: d, time: minutesToHhmm(minute) },
-          })
-        }
-        scroll={false}
-        testID="day-grid"
-      />
-
+  const below = (
+    <View style={styles.root}>
       <View style={styles.section}>
         <SectionHeader
           title={t('calendar.notScheduled')}
@@ -168,6 +147,32 @@ export function DayView({
       />
     </View>
   );
+
+  return (
+    <View style={styles.fill} testID="calendar-day">
+      <TimeGrid
+        days={[day]}
+        agendas={agendas}
+        timeZone={timeZone}
+        gridStart={gridStart}
+        gridEnd={hhmmToMinutes(plannerEnd)}
+        compact={false}
+        timeFormat={timeFormat}
+        now={now}
+        initialMinute={day === today ? nowMinutes - 60 : gridStart}
+        onPressEntry={openEntry}
+        onPressSlot={(d, minute) =>
+          router.push({
+            pathname: '/create/[kind]',
+            params: { kind: 'event', date: d, time: minutesToHhmm(minute) },
+          })
+        }
+        header={allDayStrip}
+        footer={below}
+        testID="day-grid"
+      />
+    </View>
+  );
 }
 
 function LinkRow({
@@ -207,7 +212,8 @@ function LinkRow({
 }
 
 const useStyles = makeStyles((t) => ({
-  root: { gap: t.spacing.md },
+  root: { gap: t.spacing.md, marginTop: t.spacing.md },
+  fill: { flex: 1 },
   flex: { flex: 1 },
   allDay: { gap: t.spacing.xxs },
   allDayChip: {

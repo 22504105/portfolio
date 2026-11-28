@@ -7,10 +7,10 @@ import { t } from '@/i18n';
 
 export default function TabsLayout() {
   const preferences = usePreferences();
-  // The native splash stays up until preferences are read (PreferencesBridge), so this is not seen.
-  if (!preferences) return null;
-  // First launch → onboarding (SPEC §9.1); later launches → Today.
-  if (!preferences.onboardedAt) return <Redirect href="/onboarding" />;
+  // First launch → onboarding (SPEC §9.1); later launches → Today. While preferences load the tabs
+  // render under the native splash (PreferencesBridge hides it once they are read): returning null
+  // here would unmount the tab navigator and make React Navigation warn about changed routes.
+  if (preferences && !preferences.onboardedAt) return <Redirect href="/onboarding" />;
 
   return (
     <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>

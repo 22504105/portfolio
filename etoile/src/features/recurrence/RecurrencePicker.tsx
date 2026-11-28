@@ -12,7 +12,8 @@ import {
   type RecurrenceSpec,
 } from '@/domain/recurrence';
 import { hasWeekday, toggleWeekday, weekdayOrder } from '@/domain/weekdays';
-import { currentLocale, t } from '@/i18n';
+import { formatDay, weekdayName } from '@/features/calendar/dateFormat';
+import { t } from '@/i18n';
 import { makeStyles, useTheme } from '@/theme';
 
 const FREQ_UNIT = {
@@ -21,12 +22,6 @@ const FREQ_UNIT = {
   monthly: 'count.months',
   yearly: 'count.years',
 } as const;
-
-function weekdayName(day: number, style: 'short' | 'long' | 'narrow'): string {
-  return new Intl.DateTimeFormat(currentLocale(), { weekday: style }).format(
-    new Date(2024, 0, 7 + day),
-  );
-}
 
 const fromDay = (day: Day) => {
   const [y, m, d] = day.split('-').map(Number);
@@ -50,11 +45,7 @@ export function describeRRule(rrule: string | null | undefined, weekStart = 1): 
   if (spec.end.type === 'count') text += ` · ${t('count.times', { count: spec.end.count })}`;
   if (spec.end.type === 'until') {
     text += ` · ${t('recurrence.untilShort', {
-      date: new Intl.DateTimeFormat(currentLocale(), {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }).format(fromDay(spec.end.until)),
+      date: formatDay(spec.end.until, { day: 'numeric', month: 'short', year: 'numeric' }),
     })}`;
   }
   return text;

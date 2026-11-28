@@ -225,6 +225,7 @@ export const en = {
     scopeEditTitle: 'Edit recurring event',
     scopeDeleteTitle: 'Delete recurring event',
     scopeBody: 'This event repeats. Which occurrences should change?',
+    scopeDeleteBody: 'This event repeats. Which occurrences should be deleted?',
     scope: {
       this: 'This event',
       following: 'This and following',
@@ -409,8 +410,8 @@ export const en = {
     quoteEmpty: '“Your first page is blank — let’s fill it beautifully.”',
     completedToday: '{{list}} completed today',
     schedule: 'Schedule',
-    scheduleEmpty: 'Nothing at a set time today',
-    scheduleHint: 'Give a task a time and it appears here. Events arrive with the calendar.',
+    scheduleEmpty: 'Nothing scheduled for today',
+    scheduleHint: 'Events and tasks with a time for today appear here.',
     tasks: 'Tasks',
     tasksMeta: '{{done}} of {{total}} completed',
     tasksEmpty: 'No tasks yet — what would you like to achieve today?',

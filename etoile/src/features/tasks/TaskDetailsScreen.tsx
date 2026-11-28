@@ -332,7 +332,7 @@ function Row({
           {value}
         </Text>
       ) : (
-        children
+        <View style={styles.flex}>{children}</View>
       )}
     </View>
   );

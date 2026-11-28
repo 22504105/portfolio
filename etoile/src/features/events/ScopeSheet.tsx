@@ -28,7 +28,7 @@ export function ScopeSheet({
       testID="scope-sheet">
       <View style={styles.body}>
         <Text variant="label" color="textSecondary">
-          {t('events.scopeBody')}
+          {t(mode === 'edit' ? 'events.scopeBody' : 'events.scopeDeleteBody')}
         </Text>
         {scopes.map((scope) => (
           <Button

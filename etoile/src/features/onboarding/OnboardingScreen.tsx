@@ -11,6 +11,8 @@ import { currentLocale, i18n, t, type Language } from '@/i18n';
 import { useOnboardingStore, type OnboardingDraft, type OnboardingStep } from '@/stores/onboarding';
 import { makeStyles } from '@/theme';
 
+import { weekdayName as weekdayFor } from '@/features/calendar/dateFormat';
+
 import { completeOnboarding } from './complete';
 import { HourStepper, OnboardingHeader, StepDots, WelcomeStar } from './parts';
 
@@ -27,15 +29,6 @@ function initialDraft(): OnboardingDraft {
     plannerEnd: '23:00',
     currency: 'EUR',
   };
-}
-
-/** Localized weekday name for a JS weekday (0 = Sunday), capitalised. */
-function weekdayName(day: number): string {
-  // 7 January 2024 was a Sunday.
-  const name = new Intl.DateTimeFormat(currentLocale(), { weekday: 'long' }).format(
-    new Date(2024, 0, 7 + day),
-  );
-  return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 const hour = (hhmm: string) => hhmmToMinutes(hhmm) / 60;
@@ -208,8 +201,8 @@ export function OnboardingScreen() {
             </Text>
             <SegmentedControl<'1' | '0'>
               segments={[
-                { value: '1', label: weekdayName(1) },
-                { value: '0', label: weekdayName(0) },
+                { value: '1', label: weekdayFor(1, 'long') },
+                { value: '0', label: weekdayFor(0, 'long') },
               ]}
               value={draft.weekStart === 0 ? '0' : '1'}
               onChange={(v) => update({ weekStart: Number(v) })}
@@ -299,7 +292,7 @@ export function OnboardingScreen() {
           ? t('onboarding.summaryInterests', { list: interests.join(', ') })
           : t('onboarding.summaryNoInterests'),
         t('onboarding.summaryWeek', {
-          day: weekdayName(draft.weekStart),
+          day: weekdayFor(draft.weekStart, 'long'),
           clock: t(draft.timeFormat === '24h' ? 'onboarding.time24' : 'onboarding.time12'),
         }),
         t('onboarding.summaryPlanner', {

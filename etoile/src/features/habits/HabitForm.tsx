@@ -11,7 +11,8 @@ import { useCategories } from '@/db/live';
 import { localDay } from '@/domain/dates';
 import { hasWeekday, toggleWeekday, weekdayOrder } from '@/domain/weekdays';
 import { FormRow, FormShell } from '@/features/quick-create/FormShell';
-import { currentLocale, t } from '@/i18n';
+import { weekdayName } from '@/features/calendar/dateFormat';
+import { t } from '@/i18n';
 import { makeStyles, useTheme } from '@/theme';
 import { habitFormSchema, type HabitFormValues } from '@/validation';
 
@@ -23,12 +24,7 @@ const fromDay = (day: string) => {
   return new Date(y, m - 1, d);
 };
 
-/** Narrow localized weekday letter for a JS weekday (7 January 2024 was a Sunday). */
-function weekdayLetter(day: number, style: 'narrow' | 'long'): string {
-  return new Intl.DateTimeFormat(currentLocale(), { weekday: style }).format(
-    new Date(2024, 0, 7 + day),
-  );
-}
+const weekdayLetter = (day: number, style: 'narrow' | 'long') => weekdayName(day, style);
 
 /**
  * Quick-create habit (SPEC §13.2, approved design 20-create-habit): name, icon, colour, category,

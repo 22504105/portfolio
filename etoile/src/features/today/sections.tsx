@@ -6,7 +6,7 @@ import { Button, Checkbox, Chip, EntityMarker, SectionHeader, Text } from '@/com
 import type { Deadline, Task } from '@/db/repositories';
 import { diffDays, type Day } from '@/domain/dates';
 import type { EventEntry } from '@/domain/agenda';
-import { openEntry } from '@/features/calendar/format';
+import { openEntry, openTask } from '@/features/calendar/format';
 import { isoToHhmm, formatClock } from '@/domain/time';
 import { HabitIcon, isHabitIconKey } from '@/features/habits/appearance';
 import { currentLocale, t } from '@/i18n';
@@ -41,7 +41,13 @@ export function TaskRow({ task, onToggle, categoryName, trailing, testID }: Task
         accessibilityLabel={t('today.complete', { title: task.title })}
         testID={testID ? `${testID}-check` : undefined}
       />
-      <View style={styles.taskText}>
+      <Pressable
+        onPress={() => openTask(task.id)}
+        accessibilityRole="button"
+        accessibilityLabel={task.title}
+        accessibilityHint={t('inbox.openHint')}
+        testID={testID ? `${testID}-open` : undefined}
+        style={({ pressed }) => [styles.taskText, pressed && styles.pressed]}>
         <Text
           variant="body"
           color={done ? 'textSecondary' : 'text'}
@@ -54,7 +60,7 @@ export function TaskRow({ task, onToggle, categoryName, trailing, testID }: Task
             {meta}
           </Text>
         ) : null}
-      </View>
+      </Pressable>
       {showPriority ? (
         <Chip
           label={t(`priority.${task.priority as 'high' | 'urgent'}`)}
@@ -70,7 +76,7 @@ export function TaskRow({ task, onToggle, categoryName, trailing, testID }: Task
   );
 }
 
-/** Timed tasks in time order (events join in Phase 2). */
+/** Today's timed tasks and events in time order, all-day events first. */
 export function ScheduleSection({
   tasks,
   events = [],

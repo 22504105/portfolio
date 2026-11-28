@@ -28,6 +28,9 @@ type Props = {
   onPressSlot: (day: Day, minute: number) => void;
   /** Let the grid fill the parent and scroll itself (week) or grow with its content (day). */
   scroll?: boolean;
+  /** Rendered above / below the grid inside its scroll view (day view). */
+  header?: React.ReactNode;
+  footer?: React.ReactNode;
   testID?: string;
 };
 
@@ -49,6 +52,8 @@ export function TimeGrid({
   onPressEntry,
   onPressSlot,
   scroll = true,
+  header,
+  footer,
   testID,
 }: Props) {
   const styles = useStyles();
@@ -58,12 +63,13 @@ export function TimeGrid({
   const px = (minutes: number) => (minutes / 60) * hour;
   const height = px(gridEnd - gridStart);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const headerHeight = useRef(0);
   const firstHour = Math.ceil(gridStart / 60);
   const lastHour = Math.floor(gridEnd / 60);
   const hours = Array.from({ length: lastHour - firstHour + 1 }, (_, i) => firstHour + i);
 
   useEffect(() => {
-    const y = px(Math.max(0, initialMinute - gridStart));
+    const y = headerHeight.current + px(Math.max(0, initialMinute - gridStart));
     const timer = setTimeout(() => scrollRef.current?.scrollTo({ y, animated: false }), 0);
     return () => clearTimeout(timer);
     // Only on mount / when the visible days change.
@@ -155,10 +161,26 @@ export function TimeGrid({
     </View>
   );
 
-  if (!scroll) return <View testID={testID}>{grid}</View>;
+  if (!scroll) {
+    return (
+      <View testID={testID}>
+        {header}
+        {grid}
+        {footer}
+      </View>
+    );
+  }
   return (
-    <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} testID={testID}>
+    <ScrollView
+      ref={scrollRef}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={footer ? styles.scrollContent : undefined}
+      testID={testID}>
+      {header ? (
+        <View onLayout={(e) => (headerHeight.current = e.nativeEvent.layout.height)}>{header}</View>
+      ) : null}
       {grid}
+      {footer}
     </ScrollView>
   );
 }
@@ -170,6 +192,7 @@ function clock(iso: string): string {
 
 const useStyles = makeStyles((t) => ({
   grid: { position: 'relative', marginTop: t.spacing.xs },
+  scrollContent: { paddingBottom: t.spacing.xxxl },
   hourRow: {
     position: 'absolute',
     left: 0,

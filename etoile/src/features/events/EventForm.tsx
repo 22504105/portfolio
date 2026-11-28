@@ -27,8 +27,11 @@ const fromDay = (day: string) => {
 };
 const toHhmm = (d: Date) =>
   `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-const fromHhmm = (hhmm: string) =>
-  new Date(2000, 0, 1, Number(hhmm.slice(0, 2)), Number(hhmm.slice(3)));
+const fromHhmm = (hhmm: string) => {
+  const d = new Date();
+  d.setHours(Number(hhmm.slice(0, 2)), Number(hhmm.slice(3)), 0, 0);
+  return d;
+};
 
 export type EventFormProps =
   | { mode: 'create'; date?: string; time?: string }

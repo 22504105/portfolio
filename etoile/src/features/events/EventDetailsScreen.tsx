@@ -85,6 +85,7 @@ export function EventDetailsScreen({ id, occ }: { id: string; occ?: string }) {
         day: 'numeric',
         month: 'long',
       }).format(start);
+  const dateLabel = date.charAt(0).toUpperCase() + date.slice(1);
   const clock = (iso: string) => formatClock(isoToHhmm(iso), timeFormat, currentLocale());
   const time = event.allDay
     ? t('calendar.allDay')
@@ -115,7 +116,7 @@ export function EventDetailsScreen({ id, occ }: { id: string; occ?: string }) {
         </Text>
       </View>
       <View>
-        <Field icon={CalendarIcon} label={t('events.date')} value={date} />
+        <Field icon={CalendarIcon} label={t('events.date')} value={dateLabel} />
         <Field icon={Clock} label={t('events.time')} value={time} />
         {occurrence.location ? (
           <Field icon={MapPin} label={t('events.location')} value={occurrence.location} />
