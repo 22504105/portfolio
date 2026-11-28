@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { Chip, DateField, SegmentedControl, Text, TextField, useToast } from '@/components/ui';
 import { useRepositories } from '@/db/DatabaseProvider';
+import type { Habit } from '@/db/repositories';
 import { usePreferences } from '@/db/hooks';
 import { useCategories } from '@/db/live';
 import { localDay } from '@/domain/dates';
@@ -17,7 +18,7 @@ import { makeStyles, useTheme } from '@/theme';
 import { habitFormSchema, type HabitFormValues } from '@/validation';
 
 import { HABIT_COLOURS, HABIT_ICON_KEYS, HABIT_ICONS } from './appearance';
-import { defaultHabitForm, habitFormToInput } from './habitValues';
+import { defaultHabitForm, habitFormToInput, habitToForm } from './habitValues';
 
 const fromDay = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
@@ -31,7 +32,7 @@ const weekdayLetter = (day: number, style: 'narrow' | 'long') => weekdayName(day
  * tracking type with target, frequency, start date. The reminder row stays hidden until
  * notifications work (Phase 7, SPEC §16).
  */
-export function HabitForm({ params }: { params: { name?: string } }) {
+export function HabitForm({ params = {}, habit }: { params?: { name?: string }; habit?: Habit }) {
   'use no memo'; // react-hook-form keeps mutable state; opt out of the React Compiler here.
   const styles = useStyles();
   const theme = useTheme();
@@ -43,7 +44,7 @@ export function HabitForm({ params }: { params: { name?: string } }) {
 
   const { control, handleSubmit, formState } = useForm<HabitFormValues>({
     resolver: zodResolver(habitFormSchema),
-    defaultValues: defaultHabitForm(params, localDay(new Date())),
+    defaultValues: habit ? habitToForm(habit) : defaultHabitForm(params, localDay(new Date())),
   });
   const trackingType = useWatch({ control, name: 'trackingType' });
   const frequencyType = useWatch({ control, name: 'frequencyType' });
@@ -51,21 +52,22 @@ export function HabitForm({ params }: { params: { name?: string } }) {
 
   const save = handleSubmit((values) => {
     try {
-      repos.habits.create(habitFormToInput(values));
+      if (habit) repos.habits.update(habit.id, habitFormToInput(values));
+      else repos.habits.create(habitFormToInput(values));
     } catch (error) {
       console.error('[habit] save failed', error);
       toast({ message: t('forms.saveError') });
       return;
     }
-    toast({ message: t('forms.habit.saved') });
+    toast({ message: t(habit ? 'progress.habitUpdated' : 'forms.habit.saved') });
     if (router.canGoBack()) router.back();
     else router.replace('/');
   });
 
   return (
     <FormShell
-      title={t('forms.habit.title')}
-      saveLabel={t('forms.create')}
+      title={t(habit ? 'progress.editHabit' : 'forms.habit.title')}
+      saveLabel={t(habit ? 'forms.save' : 'forms.create')}
       onSave={save}
       saving={formState.isSubmitting}
       testID="habit-form">
@@ -80,7 +82,7 @@ export function HabitForm({ params }: { params: { name?: string } }) {
             onChangeText={field.onChange}
             onBlur={field.onBlur}
             error={errors.name ? t('forms.required') : undefined}
-            autoFocus={!params.name}
+            autoFocus={!params.name && !habit}
             maxLength={120}
             testID="habit-name"
           />

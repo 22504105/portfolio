@@ -1,3 +1,6 @@
+// Hermes has no Intl.PluralRules; without it i18next always picks the `other` form ("5 дня").
+import 'intl-pluralrules';
+
 import { getLocales } from 'expo-localization';
 import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';

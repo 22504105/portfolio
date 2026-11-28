@@ -262,6 +262,12 @@ function HabitCircle({ item, onPress }: { item: TodayHabit; onPress: (item: Toda
   return (
     <Pressable
       onPress={() => onPress(item)}
+      onLongPress={() => router.push({ pathname: '/habit/[id]', params: { id: habit.id } })}
+      accessibilityActions={[{ name: 'longpress', label: t('progress.openHabit') }]}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === 'longpress')
+          router.push({ pathname: '/habit/[id]', params: { id: habit.id } });
+      }}
       accessibilityRole={isQuantity ? 'button' : 'checkbox'}
       accessibilityState={isQuantity ? undefined : { checked: done }}
       accessibilityLabel={t('today.habitA11y', { name: habit.name, value })}
@@ -311,6 +317,11 @@ export function HabitsSection({
         title={t('today.habits')}
         meta={habits.length ? t('today.habitsMeta', { done, total: habits.length }) : undefined}
       />
+      {habits.length > 0 ? (
+        <Text variant="caption" color="textSecondary">
+          {t('progress.habitLongPressHint')}
+        </Text>
+      ) : null}
       {habits.length > 0 ? (
         <ScrollView
           horizontal
@@ -371,7 +382,18 @@ export function UpcomingSection({ deadlines, day }: { deadlines: Deadline[]; day
     <View style={styles.section} testID="today-upcoming">
       <SectionHeader title={t('today.upcoming')} />
       {deadlines.map((d) => (
-        <View key={`${d.kind}:${d.id}`} style={styles.taskRow}>
+        <Pressable
+          key={`${d.kind}:${d.id}`}
+          onPress={() =>
+            router.push(
+              d.kind === 'project'
+                ? { pathname: '/project/[id]', params: { id: d.id } }
+                : { pathname: '/goal/[id]', params: { id: d.id } },
+            )
+          }
+          accessibilityRole="button"
+          testID={`today-deadline-${d.id}`}
+          style={styles.taskRow}>
           <View style={styles.eventMarker}>
             <EntityMarker kind={d.kind === 'project' ? 'projectDeadline' : 'goalDeadline'} />
           </View>
@@ -383,7 +405,7 @@ export function UpcomingSection({ deadlines, day }: { deadlines: Deadline[]; day
               ? t('forms.task.today')
               : t('count.inDays', { count: diffDays(day, d.date) })}
           </Text>
-        </View>
+        </Pressable>
       ))}
     </View>
   );

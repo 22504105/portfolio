@@ -339,3 +339,38 @@ Instants (event and task times) still format in the device zone. Date formatting
   Phase 6. JSON backups (D-033) contain the attachment rows, not the image files.
 - Journal "hide previews" is the existing `user_preferences.hide_journal_previews`; the journal lock
   arrives with app lock in Phase 7.
+
+## D-038 — Goals, habits and reviews (2026-11-28)
+
+- Goal progress (`src/domain/goals.ts`): manual → stored percent; numeric → clamp(current ÷ target);
+  milestones → completed ÷ total; a linked savings goal (Phase 5) overrides the method. With no
+  target or no milestones the progress is "not recorded yet" (null), never a fake 0 %.
+- `goals.completed_at` (migration 0001, additive) records when a goal was completed: reviews count
+  goals achieved in a period and the completed archive is ordered by it. Reopening clears it.
+  Backups made before the migration (schema 1) still restore; their goals get `completed_at = null`.
+- Linked tasks are ordinary task rows with `goal_id` (one source of truth); "Link a task" offers
+  open tasks without a goal. Milestones of a goal are `goal_milestones`, separate from project
+  milestones.
+- Habit pause = a `habit_pauses` row with an open end; Resume closes it the day before resuming (a
+  pause that started today disappears). If today is already completed when the user pauses, the
+  pause starts tomorrow (`pauseStartDay`), so pausing never hides a done day or resets the streak.
+- Statistics reuse the D-022 streak rules: this week / this month / overall completion are
+  completed ÷ scheduled occurrences; the month heatmap classifies days as done, partly done, open,
+  rest day, paused, before start or future. Open (missed) days are shown neutrally, never as
+  failures; the history calendar is the heatmap itself (tap a past day to mark or log it).
+- Reviews (`src/domain/reviews.ts`) are built only from stored records: tasks completed in the
+  period (by `completed_at`, local day bounds), tasks per project, habit completion per habit and
+  combined, goals completed, reflections (average mood + a few quotes) and the deadlines of the next
+  seven days. No score. Money appears with Phase 5 and the review says so. Day / week / month
+  periods follow the week-start preference; the next arrow stops at the current period.
+- Today: long-press a habit circle opens its statistics (also exposed as an accessibility action);
+  upcoming project and goal deadlines open their screens.
+
+## D-039 — `intl-pluralrules` polyfill (2026-11-28)
+
+Hermes (the JS engine of the app) has no `Intl.PluralRules`. Without it i18next silently falls back
+to the `other` form, so Russian showed "5 дня" / "0 дня" instead of "5 дней" / "0 дней" on the
+device while the Node-based tests passed. `intl-pluralrules` (MIT, no dependencies, the polyfill the
+i18next docs recommend for React Native) is imported first in `src/i18n/index.ts`; it only installs
+itself when the engine lacks the API. A unit test removes `Intl.PluralRules` and checks the Russian
+categories through the polyfill.

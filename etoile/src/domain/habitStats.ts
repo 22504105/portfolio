@@ -100,7 +100,7 @@ export function weekCells(
   pauses: readonly HabitPauseSpec[],
   today: Day,
   weekStart: number,
-): { day: Day; scheduled: boolean; done: boolean; future: boolean }[] {
+): { day: Day; scheduled: boolean; done: boolean; future: boolean; before: boolean }[] {
   const index = new Map(logs.map((l) => [l.logDate, l]));
   const start = startOfWeek(today, weekStart);
   return Array.from({ length: 7 }, (_, i) => {
@@ -109,8 +109,19 @@ export function weekCells(
     return {
       day,
       future,
+      /** Before the habit's start date: shown empty, never as a rest day. */
+      before: compareDays(day, habit.startDate) < 0,
       scheduled: !future && isScheduledDay(habit, day, today, pauses),
       done: isLogComplete(habit, index.get(day)),
     };
   });
+}
+
+/**
+ * First paused day when the user taps Pause today. If today is already completed the pause starts
+ * tomorrow, so pausing never hides a day the user has just done (and never resets the streak).
+ */
+export function pauseStartDay(habit: HabitSpec, logs: readonly HabitLogSpec[], today: Day): Day {
+  const log = logs.find((l) => l.logDate === today);
+  return isLogComplete(habit, log) ? addDays(today, 1) : today;
 }

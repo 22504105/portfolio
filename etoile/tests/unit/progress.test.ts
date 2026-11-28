@@ -1,6 +1,6 @@
 import { localDay } from '@/domain/dates';
 import { goalProgress } from '@/domain/goals';
-import { habitStats, monthHeatmap, weekCells } from '@/domain/habitStats';
+import { habitStats, monthHeatmap, pauseStartDay, weekCells } from '@/domain/habitStats';
 import { currentStreak, longestStreak, type HabitSpec } from '@/domain/habits';
 import { combinedRate, moodSummary, periodRange, shiftPeriod } from '@/domain/reviews';
 
@@ -149,6 +149,37 @@ describe('habit statistics', () => {
     expect(cells.map((c) => c.day)[0]).toBe('2026-11-23');
     expect(cells.find((c) => c.day === '2026-11-24')!.done).toBe(true);
     expect(cells.find((c) => c.day === '2026-11-27')!.future).toBe(true);
+  });
+
+  it('marks days before the start date as "before", never as rest days', () => {
+    const cells = weekCells(habit({ startDate: '2026-11-28' }), [], [], '2026-11-28', 1);
+    expect(cells.find((c) => c.day === '2026-11-27')).toMatchObject({
+      before: true,
+      scheduled: false,
+    });
+    expect(cells.find((c) => c.day === '2026-11-28')).toMatchObject({
+      before: false,
+      scheduled: true,
+    });
+  });
+});
+
+describe('pausing', () => {
+  it('starts tomorrow when today is already done, so the streak is kept', () => {
+    const h = habit();
+    const done = logs('2026-11-27', '2026-11-28');
+    const from = pauseStartDay(h, done, '2026-11-28');
+    expect(from).toBe('2026-11-29');
+    expect(currentStreak(h, done, [{ startDate: from, endDate: null }], '2026-11-28', 1)).toBe(2);
+  });
+
+  it('starts today when today is not done yet', () => {
+    expect(pauseStartDay(habit(), logs('2026-11-27'), '2026-11-28')).toBe('2026-11-28');
+    // a count habit below its target is not "done"
+    const water = habit({ trackingType: 'count', targetQuantity: 8 });
+    expect(pauseStartDay(water, [{ logDate: '2026-11-28', quantity: 3 }], '2026-11-28')).toBe(
+      '2026-11-28',
+    );
   });
 });
 

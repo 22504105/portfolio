@@ -6,8 +6,8 @@ A local-first personal planner for Android: tasks, calendar, creative projects, 
 goals and habits, and manual finance — in a calm editorial design. Built with Expo (React Native)
 and TypeScript.
 
-**Status:** Phase 3 — the Studio (projects with a board and milestones, Markdown notes with
-autosave, journal, ideas, image attachments), on top of the calendar and planner (Phase 2),
+**Status:** Phase 4 — goals, habits with statistics and reviews in the Progress tab, on top of the
+Studio (Phase 3), the calendar and planner (Phase 2),
 onboarding and Today (1c), the local data layer (1b) and the app shell (1a). Product features
 arrive phase by phase; see [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) and
 [`docs/requirements.md`](docs/requirements.md).

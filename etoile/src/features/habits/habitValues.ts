@@ -18,6 +18,35 @@ export function defaultHabitForm(params: { name?: string }, today: Day): HabitFo
   };
 }
 
+/** Stored habit → form values (editing). */
+export function habitToForm(habit: {
+  name: string;
+  icon: string | null;
+  color: string | null;
+  categoryId: string | null;
+  trackingType: HabitFormValues['trackingType'];
+  targetQuantity: number | null;
+  unit: string | null;
+  frequencyType: HabitFormValues['frequencyType'];
+  weekdays: number | null;
+  timesPerWeek: number | null;
+  startDate: Day;
+}): HabitFormValues {
+  return {
+    name: habit.name,
+    icon: habit.icon as HabitFormValues['icon'],
+    color: (habit.color ?? 'sage') as HabitFormValues['color'],
+    categoryId: habit.categoryId,
+    trackingType: habit.trackingType,
+    target: habit.targetQuantity !== null ? String(habit.targetQuantity) : '',
+    unit: habit.unit ?? '',
+    frequencyType: habit.frequencyType,
+    weekdays: habit.weekdays ?? WORKDAYS_MASK,
+    timesPerWeek: habit.timesPerWeek ?? 3,
+    startDate: habit.startDate,
+  };
+}
+
 /**
  * Form values → repository input. Fields that do not apply to the chosen tracking type or
  * frequency are stored as null, so a hidden value never changes how the habit is counted.

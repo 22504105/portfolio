@@ -1,6 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { EventForm } from '@/features/events/EventForm';
+import { GoalForm } from '@/features/goals/GoalForm';
 import { HabitForm } from '@/features/habits/HabitForm';
 import { CreateScreen } from '@/features/quick-create/CreateScreen';
 import { isQuickCreateKind } from '@/features/quick-create/items';
@@ -26,5 +27,7 @@ export default function CreateRoute() {
   if (kind === 'project') return <ProjectForm />;
   if (kind === 'note' || kind === 'journal') return <CreateAndOpen kind={kind} />;
   if (kind === 'idea') return <IdeaForm />;
+  // Goals work from Phase 4.
+  if (kind === 'goal') return <GoalForm />;
   return <CreateScreen kind={kind} />;
 }

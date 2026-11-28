@@ -99,3 +99,28 @@ describe('Russian plurals (SPEC §5.8)', () => {
     expect(t('tabs.today')).toBe('Today');
   });
 });
+
+describe('Intl.PluralRules on Hermes', () => {
+  it('the polyfill restores Russian plural categories when the engine has none', () => {
+    const intl = Intl as { PluralRules?: unknown };
+    const original = intl.PluralRules;
+    // Hermes (the app's JS engine) ships without Intl.PluralRules; Node has it, so remove it here.
+    delete intl.PluralRules;
+    try {
+      jest.isolateModules(() => {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports -- re-run the side-effect import
+        require('intl-pluralrules');
+      });
+      const rules = new Intl.PluralRules('ru');
+      expect([0, 1, 2, 5, 21].map((n) => rules.select(n))).toEqual([
+        'many',
+        'one',
+        'few',
+        'many',
+        'one',
+      ]);
+    } finally {
+      intl.PluralRules = original;
+    }
+  });
+});

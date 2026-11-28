@@ -59,6 +59,8 @@ function ThemedApp() {
           <Stack.Screen name="task/[id]/edit" options={{ presentation: 'modal' }} />
           <Stack.Screen name="event/[id]/edit" options={{ presentation: 'modal' }} />
           <Stack.Screen name="project/[id]/edit" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="goal/[id]/edit" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="habit/[id]/edit" options={{ presentation: 'modal' }} />
         </Stack>
         <QuickCreateSheet />
       </ToastProvider>

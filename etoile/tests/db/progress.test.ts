@@ -6,6 +6,7 @@ import { runMigrations } from '@/db/migrate';
 import * as schema from '@/db/schema';
 import type { AppDb } from '@/db/types';
 import { goalProgress } from '@/domain/goals';
+import { exportBackup, restoreBackup, validateBackup } from '@/services/backup';
 
 import { createTestContext, createTestDb } from '../helpers/db';
 
@@ -130,5 +131,31 @@ describe('review records', () => {
     repos.habits.create({ name: 'Old', startDate: '2026-10-01' });
     repos.habits.create({ name: 'Future', startDate: '2026-12-05' });
     expect(repos.reviews.habitsActiveIn('2026-11-30').map((h) => h.name)).toEqual(['Old']);
+  });
+});
+
+describe('backups across the schema change', () => {
+  it('restores a schema-1 backup (goals without completed_at) into the new schema', () => {
+    const source = setup();
+    const goal = source.repos.goals.create({ name: 'Read 12 books' });
+    const backup = exportBackup(source.db, '0.1.0', '2026-11-28T09:00:00.000Z');
+    // Simulate a backup made before migration 0001: schema 1, no completedAt in goal rows.
+    const old = {
+      ...backup,
+      schemaVersion: 1,
+      tables: {
+        ...backup.tables,
+        goals: backup.tables.goals!.map(({ completedAt: _drop, ...row }) => row),
+      },
+    };
+    const check = validateBackup(JSON.stringify(old));
+    expect(check.ok).toBe(true);
+    if (!check.ok) return;
+    const target = setup();
+    restoreBackup(target.db, check.backup, 'guest');
+    expect(target.repos.goals.get(goal.id)).toMatchObject({
+      name: 'Read 12 books',
+      completedAt: null,
+    });
   });
 });

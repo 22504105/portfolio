@@ -2,6 +2,21 @@
 
 ## 0.1.0 — unreleased
 
+### Phase 4 — goals, habits and reviews
+
+- Progress tab: overview (active goals, this week's habits, recent achievements), goals, habits,
+  reviews; finance stays marked for Phase 5.
+- Goals: category, dates, motivation and progress by milestones, by a number with a unit or by a
+  manual percentage; milestones, linked tasks, mark completed, reopen, archive, delete with Undo,
+  and a list of completed and archived goals.
+- Habits: a week grid to tick days, and a habit screen with current and longest streak, completion,
+  this week and this month, a month heatmap you can tap to mark past days, history, pause and
+  resume, archive and restore, edit and delete with Undo. Pausing never breaks a streak.
+- Reviews for a day, a week or a month, built only from what you recorded, with arrows to earlier
+  periods.
+- Today: hold a habit to see its statistics; tap a deadline to open its goal or project.
+- Fixed: Russian plural forms on the phone ("5 дней", not "5 дня").
+
 ### Phase 3 — Studio
 
 - Studio with Overview, Projects, Notes, Journal and Ideas.

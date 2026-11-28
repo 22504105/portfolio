@@ -4,7 +4,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Habit, Task } from '@/db/repositories';
 import { HabitLogSheet } from '@/features/today/HabitLogSheet';
-import { HabitsSection, LaterSection, TasksSection } from '@/features/today/sections';
+import {
+  HabitsSection,
+  LaterSection,
+  TasksSection,
+  UpcomingSection,
+} from '@/features/today/sections';
 import { ThemeProvider } from '@/theme';
 
 const mockPush = jest.fn();
@@ -165,5 +170,47 @@ describe('LaterSection', () => {
   it('names the phase instead of showing placeholder data', async () => {
     await renderThemed(<LaterSection title="Quick note" body="Soon." phase="3" />);
     expect(screen.getByText('✦ Coming in Phase 3')).toBeTruthy();
+  });
+});
+
+describe('Phase 4 links from Today', () => {
+  beforeEach(() => mockPush.mockClear());
+
+  it('long-pressing a habit opens its statistics', async () => {
+    const water = { habit: habit({}), log: undefined, done: false };
+    await renderThemed(
+      <HabitsSection habits={[water]} hasAnyHabit onToggle={() => {}} onLog={() => {}} />,
+    );
+    await fireEvent(screen.getByTestId('today-habit-h1'), 'longPress');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/habit/[id]', params: { id: 'h1' } });
+  });
+
+  it('opens a goal or project from its upcoming deadline', async () => {
+    await renderThemed(
+      <UpcomingSection
+        day="2026-11-28"
+        deadlines={[
+          { kind: 'goal', id: 'g1', title: 'Portfolio', date: '2026-11-30' },
+          { kind: 'project', id: 'p1', title: 'Magazine', date: '2026-11-28' },
+        ]}
+      />,
+    );
+    await fireEvent.press(screen.getByTestId('today-deadline-g1'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/goal/[id]', params: { id: 'g1' } });
+    await fireEvent.press(screen.getByTestId('today-deadline-p1'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/project/[id]', params: { id: 'p1' } });
+  });
+
+  it('the log sheet names a past day when logging from the history calendar', async () => {
+    await renderThemed(
+      <HabitLogSheet
+        habit={habit({})}
+        initial={0}
+        dayLabel="Tuesday, 24 November"
+        onSave={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText('Tuesday, 24 November')).toBeTruthy();
   });
 });
