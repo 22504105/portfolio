@@ -16,7 +16,8 @@
     "db:generate": "drizzle-kit generate && node scripts/build-migrations.mjs",
     "db:bundle": "node scripts/build-migrations.mjs",
     "supabase:schema": "tsx scripts/supabase-schema.ts",
-    "test:rls": "tsx scripts/rls-test.ts"
+    "test:rls": "tsx scripts/rls-test.ts",
+    "test:rls:live": "tsx scripts/rls-live-check.ts"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

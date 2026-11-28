@@ -12,6 +12,7 @@ module.exports = defineConfig([
       '.expo/*',
       'node_modules/*',
       'design/*',
+      'supabase/functions/*',
       'coverage/*',
       'android/*',
       'ios/*',

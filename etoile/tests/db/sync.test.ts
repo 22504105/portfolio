@@ -2,11 +2,13 @@ import { eq } from 'drizzle-orm';
 
 import { syncConflicts, syncOutbox } from '@/db/schema';
 import type { SyncTableName } from '@/db/syncTables';
+import { dismissConflict, listConflicts, restoreConflict } from '@/sync/conflicts';
 import {
   backoffMs,
   enqueueAll,
   pendingCount,
   RemoteError,
+  restampAllForPush,
   syncOnce,
   type RemoteApi,
   type RemoteRow,
@@ -73,6 +75,9 @@ class FakeServer implements RemoteApi {
 function device(server: RemoteApi, name: string) {
   const { db } = createTestDb();
   const test = createTestContext(db, USER);
+  // Each device generates its own ids, as randomUUID does in the app.
+  let seq = 0;
+  test.ctx.newId = () => `${name}-${String(++seq).padStart(4, '0')}`;
   let n = 0;
   // Clocks of the two devices differ so updated_at ordering is under the test's control.
   const sync: SyncContext = {
@@ -279,5 +284,61 @@ describe('sync engine (SPEC §5.4)', () => {
     await syncOnce(a.sync);
     expect(server.tables.get('habits')?.size).toBe(1);
     expect(server.tables.get('tasks')?.size).toBe(1);
+  });
+});
+
+describe('conflicts viewer', () => {
+  it('lists lost versions with a label, restores one as the newest edit, dismisses another', () => {
+    const { db } = createTestDb();
+    const { repos } = createTestContext(db, USER);
+    const t = repos.tasks.create({ title: 'Current' });
+    db.insert(syncConflicts)
+      .values([
+        {
+          tableName: 'tasks',
+          rowId: t.id,
+          payload: JSON.stringify({ ...repos.tasks.get(t.id), title: 'Lost title' }),
+          detectedAt: '2026-11-29T08:00:00.000Z',
+        },
+        {
+          tableName: 'tasks',
+          rowId: 'x',
+          payload: JSON.stringify({ rejected: 'check constraint', row: { id: 'x', title: 'Bad' } }),
+          detectedAt: '2026-11-29T07:00:00.000Z',
+        },
+      ])
+      .run();
+    const items = listConflicts(db);
+    expect(items.map((i) => [i.label, i.rejectedReason])).toEqual([
+      ['Lost title', null],
+      ['Bad', 'check constraint'],
+    ]);
+    db.delete(syncOutbox).run();
+    restoreConflict(db, items[0], '2026-11-29T09:00:00.000Z');
+    expect(repos.tasks.get(t.id)?.title).toBe('Lost title');
+    expect(pendingCount(db)).toBe(1);
+    dismissConflict(db, items[1].id, '2026-11-29T09:00:00.000Z');
+    expect(listConflicts(db)).toEqual([]);
+  });
+});
+
+describe('restore while signed in', () => {
+  it('restored rows win on the server; rows created after the backup come back', async () => {
+    const server = new FakeServer();
+    const a = device(server, 'a');
+    const t = a.repos.tasks.create({ title: 'From backup' });
+    await syncOnce(a.sync);
+    // Another device later renames it and adds a task.
+    const b = device(server, 'b');
+    await syncOnce(b.sync);
+    b.repos.tasks.update(t.id, { title: 'Renamed later' });
+    const later = b.repos.tasks.create({ title: 'Created later' });
+    await syncOnce(b.sync);
+    // A restores its old state (the task is still "From backup" locally) and re-stamps.
+    a.db.delete(syncOutbox).run();
+    restampAllForPush({ db: a.db, now: () => new Date(Date.now() + 60_000).toISOString() });
+    await syncOnce(a.sync);
+    expect(server.get('tasks', t.id)?.title).toBe('From backup');
+    expect(a.repos.tasks.get(later.id)?.title).toBe('Created later');
   });
 });

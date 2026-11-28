@@ -23,6 +23,10 @@ import {
   shareFile,
 } from '@/services/backupFiles';
 import { t } from '@/i18n';
+import { listConflicts } from '@/sync/conflicts';
+import { restampAllForPush } from '@/sync/engine';
+import { useSync } from '@/sync/SyncProvider';
+import { useRepoQuery } from '@/db/useRepoQuery';
 import { makeStyles } from '@/theme';
 
 type Validated = Extract<ValidationResult, { ok: true }>;
@@ -37,6 +41,8 @@ export function DataScreen() {
   const styles = useStyles();
   const { db, userId } = useDatabase();
   const toast = useToast();
+  const sync = useSync();
+  const conflictCount = useRepoQuery(['sync_conflicts'], () => listConflicts(db).length, [db]);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Validated | null>(null);
   const [safetyCopy, setSafetyCopy] = useState<Awaited<ReturnType<typeof saveBackupFile>> | null>(
@@ -86,6 +92,11 @@ export function DataScreen() {
     if (!validated) return;
     run(async () => {
       const copy = await restoreWithSafetyCopy(db, validated, userId, appVersion);
+      // Signed in: the restored rows become the newest versions and go to the cloud.
+      if (sync.status !== 'local') {
+        restampAllForPush({ db, now: () => new Date().toISOString() });
+        sync.retry();
+      }
       setSafetyCopy(copy);
     });
   };
@@ -110,13 +121,38 @@ export function DataScreen() {
         <SectionHeader title={t('data.sync')} />
         <View style={styles.syncRow}>
           <View style={styles.flex}>
-            <Text variant="body">{t('data.savedOnDevice')}</Text>
+            <Text variant="body">
+              {sync.status === 'local' ? t('data.savedOnDevice') : t(`sync.status.${sync.status}`)}
+            </Text>
             <Text variant="caption" color="textSecondary">
-              {t('data.syncLater')}
+              {sync.status === 'local'
+                ? t('data.syncGuest')
+                : sync.lastError && sync.status === 'failed'
+                  ? t('sync.failedHint')
+                  : sync.lastSyncedAt
+                    ? t('sync.lastSynced', {
+                        time: new Date(sync.lastSyncedAt).toLocaleTimeString(),
+                      })
+                    : t('sync.pending', { count: sync.pending })}
             </Text>
           </View>
-          <SyncStatusBadge status="saved" />
+          <SyncStatusBadge
+            status={sync.status === 'local' ? 'saved' : sync.status}
+            onRetry={sync.status === 'failed' || sync.status === 'offline' ? sync.retry : undefined}
+            testID="data-sync-status"
+          />
         </View>
+        <ListRow
+          title={t('sync.conflictsTitle')}
+          subtitle={
+            conflictCount
+              ? t('sync.conflictsCount', { count: conflictCount })
+              : t('sync.noConflicts')
+          }
+          showChevron
+          onPress={() => router.push('/settings/conflicts')}
+          testID="data-conflicts"
+        />
       </View>
 
       <View style={styles.group}>

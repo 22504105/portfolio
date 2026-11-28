@@ -380,3 +380,23 @@ export function pendingCount(db: AppDb): number {
       .get()?.n ?? 0
   );
 }
+
+/**
+ * After restoring a backup while signed in: every restored row becomes the newest version (so it
+ * wins last-write-wins on the server) and is queued; pull cursors are reset so rows created after
+ * the backup come back from the server. A restore never deletes cloud data (D-041).
+ */
+export function restampAllForPush(ctx: Pick<SyncContext, 'db' | 'now'>): number {
+  const now = ctx.now();
+  ctx.db.transaction(() => {
+    for (const name of SYNC_TABLE_NAMES) {
+      const t = SYNC_TABLES[name] as unknown as AnyTable & { version: SQLiteColumn };
+      ctx.db
+        .update(t)
+        .set({ updatedAt: now, version: sql`${t.version} + 1` } as never)
+        .run();
+    }
+    ctx.db.delete(syncState).run();
+  });
+  return enqueueAll(ctx);
+}
