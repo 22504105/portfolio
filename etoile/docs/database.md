@@ -1,0 +1,84 @@
+# Local database
+
+SQLite via `expo-sqlite` + Drizzle ORM. Implemented in Phase 1b; this document is the design it
+follows. The remote Postgres mirror (Phase 6) uses the same tables plus RLS.
+
+## Files
+
+| File                 | When                                      |
+| -------------------- | ----------------------------------------- |
+| `etoile-guest.db`    | no account (default)                      |
+| `etoile-<userId>.db` | signed-in user (Phase 6)                  |
+| `etoile-demo.db`     | development builds only, "Load demo data" |
+
+The client opens exactly one file at a time; switching closes the current connection and remounts
+live queries.
+
+## Conventions
+
+- **Common columns** on every synced table: `id` (UUID text, generated on the device with
+  `expo-crypto`), `user_id` (text; `'guest'` until an account exists), `created_at`, `updated_at`
+  (UTC ISO strings), `deleted_at` (nullable — soft delete / tombstone), `version` (integer, +1 on
+  every local edit).
+- Reads exclude `deleted_at IS NOT NULL` by default.
+- **Points in time** — UTC ISO strings. **Date-only values** — `YYYY-MM-DD` text, no time zone.
+  Events store an IANA `timezone`.
+- **Money** — `amount_minor` integer (minor units) + ISO 4217 `currency`. Never floats.
+- **JSON** columns (dashboard layout, interests, default reminders) are text validated by Zod.
+- Booleans are integers 0/1 (Drizzle `mode: 'boolean'`).
+
+## Tables (synced)
+
+| Table                    | Key fields                                                                                                                                                                                     | Notes                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `profiles`               | display_name, avatar_attachment_id                                                                                                                                                             | 1 row per user                                           |
+| `user_preferences`       | language, currency, date/time format, week_start, timezone mode, planner hours, defaults, theme, dashboard_layout, privacy flags, lock settings, quiet hours, interests                        | 1 row per user                                           |
+| `notification_settings`  | category, enabled, time                                                                                                                                                                        | unique (user, category)                                  |
+| `categories`             | scope, name, color, icon, is_default, sort_order                                                                                                                                               | unique (user, scope, name)                               |
+| `tags`                   | name                                                                                                                                                                                           | unique (user, name)                                      |
+| `tasks`                  | title, description, status, priority, date (null = inbox), start_at, end_at, duration_minutes, project_id, goal_id, goal_milestone_id, category_id, series_id, rrule, sort_order, completed_at | recurring task = series; only the next occurrence exists |
+| `task_subtasks`          | task_id, title, completed_at, sort_order                                                                                                                                                       |                                                          |
+| `events`                 | title, description, location, all_day, start_at, end_at, timezone, category_id, color, rrule                                                                                                   | occurrences expanded at query time                       |
+| `event_exceptions`       | event_id, original_start_at, is_cancelled, overrides                                                                                                                                           | unique (event_id, original_start_at)                     |
+| `reminders`              | entity_type, entity_id, offset_minutes / remind_at                                                                                                                                             | polymorphic, validated in repositories                   |
+| `projects`               | name, description, category_id, color, cover_attachment_id, dates, priority, status, progress_method, sort_order                                                                               |                                                          |
+| `project_milestones`     | project_id, title, due_date, completed_at, sort_order                                                                                                                                          |                                                          |
+| `notes`                  | title, body_md, project_id, category_id, pinned, archived_at                                                                                                                                   |                                                          |
+| `note_tags`              | note_id, tag_id                                                                                                                                                                                | PK (note_id, tag_id)                                     |
+| `journal_entries`        | title, entry_date, mood, body_md                                                                                                                                                               |                                                          |
+| `journal_entry_tags`     | journal_entry_id, tag_id                                                                                                                                                                       |                                                          |
+| `ideas`                  | title, body, idea_type, converted_to_type, converted_to_id, archived_at                                                                                                                        | conversion creates + links + archives                    |
+| `daily_reflections`      | date, mood, energy, achievements, challenges, gratitude, notes                                                                                                                                 | unique (user, date)                                      |
+| `goals`                  | name, description, category, dates, motivation, progress_method, manual_percent, current/target value, unit, status, savings_goal_id                                                           |                                                          |
+| `goal_milestones`        | goal_id, title, completed_at, sort_order                                                                                                                                                       |                                                          |
+| `habits`                 | name, icon, color, category_id, tracking_type, target_quantity, unit, frequency_type, weekdays (bitmask), times_per_week, reminder_time, start_date, archived_at                               |                                                          |
+| `habit_pauses`           | habit_id, start_date, end_date                                                                                                                                                                 |                                                          |
+| `habit_logs`             | habit_id, log_date, quantity                                                                                                                                                                   | unique (habit_id, log_date)                              |
+| `transactions`           | kind, amount_minor, currency, occurred_on, category_id, description, payment_method, recurring_id, occurrence_date                                                                             | unique (recurring_id, occurrence_date)                   |
+| `recurring_transactions` | template fields, rrule, start_date, active                                                                                                                                                     |                                                          |
+| `budgets`                | category_id (null = overall), amount_minor, currency, start_month, active                                                                                                                      | one currency                                             |
+| `savings_goals`          | name, target_minor, currency, deadline, goal_id                                                                                                                                                | one currency                                             |
+| `savings_entries`        | savings_goal_id, kind, amount_minor, occurred_on, note                                                                                                                                         | not income/expense                                       |
+| `attachments`            | entity_type, entity_id, storage_path, local_uri, mime_type, size_bytes, width, height                                                                                                          | polymorphic                                              |
+
+## Local-only tables
+
+`sync_outbox` (ordered mutations), `sync_state` (per-table `last_pulled_at`), `sync_conflicts`,
+`scheduled_notifications` (record → notification ids), `app_meta` (schema version, flags),
+FTS5 virtual tables for note and journal text (Phase 7).
+
+## Indexes
+
+At least `(user_id, date)`, `(user_id, project_id)`, `(user_id, occurred_on)`,
+`(habit_id, log_date)`, `(user_id, updated_at)`, `(user_id, deleted_at)`.
+
+## Migrations
+
+Drizzle-generated SQL in `src/db/migrations`, applied on app start inside a transaction. A
+migration never drops user data without an explicit data-preserving step. The backup file
+(Phase 2) records the schema version so restore can validate it.
+
+## Open points for Phase 1b
+
+- `user_id` for guest rows: `'guest'` constant, rewritten on sign-up (spec §5.3).
+- Whether `categories.scope` also covers `goal` (goals use a fixed category list in the spec).

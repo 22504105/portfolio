@@ -1,0 +1,46 @@
+# Design system
+
+Palette B, Cormorant Garamond (headlines) + Manrope (interface), editorial layout with hairlines
+instead of cards. Tokens: `src/theme`. Components: `src/components/ui`. The approved Stitch screens
+are the visual reference; this file records where the app deliberately differs from them.
+
+## Tokens
+
+- Colours — `src/theme/colors.ts` (light + dark, chart order, heatmap scale).
+- Typography — `src/theme/tokens.ts`: display, headline, title, eyebrow, body, bodyStrong, label,
+  caption, numeric, diary (reflection / journal reading) and `micro` (10/12, tab-bar star only).
+- Spacing 4-point scale; radius sm 4 / md 8 / lg 14 (sheets) / pill; motion 150/200/250 ms.
+- Touch targets ≥ 48 dp: smaller visual controls get `hitSlop`.
+
+## Components (Phase 1a)
+
+Text, Button (primary / secondary / ghost / quiet / destructive), IconButton (plain / outline / primary
+square), TextField (underlined), SearchField, Select, CategoryPicker, DateField, TimeField,
+Checkbox (square / round task circle; 48 dp touch target via hitSlop), Switch, ProgressRing, ProgressBar, Card, EditorialHeader,
+SectionHeader, ListRow, Chip, SectionTabs (Studio / Progress), SegmentedControl (short fixed choices), EntityMarker, BottomSheet, Dialog / ConfirmDialog,
+Toast (+ Undo), Skeleton (respects reduce motion), EmptyState, ErrorState, SyncStatusBadge, FAB.
+
+Layout: AppHeader (wordmark · search · avatar), TabBar (5 slots, ✦ on the active tab), TopBar,
+Screen, QuickCreateSheet, InDevelopment.
+
+## Deviations from the mock-ups
+
+| Id   | Where                    | Mock-up                                                                                | App                                                                                            | Reason                                                                                                                                                                       |
+| ---- | ------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DS-1 | Quick-create badges      | Idea: rosewood icon on blush; Income: sageDeep icon on sage; Habit: cream icon on sage | Idea: `primary` icon; Income and Habit: `text` icon                                            | Icons need ≥ 3:1. Measured: rosewood/blush 2.7, sageDeep/sage 2.8 (dark 2.0), cream/sage ≈ 2.0. New values 3.7 and 5.3 (dark 3.1). Covered by `tests/unit/contrast.test.ts`. |
+| DS-2 | Dark theme, text on sage | spec lists text on sage 5.3 (light)                                                    | In dark, sage is a fill for rings and badges only: icons / large text (3.1:1), never body text | Dark `#F3EDE2` on `#7E8C62` is 3.1:1.                                                                                                                                        |
+| DS-3 | Tab bar labels           | fixed size                                                                             | One shared size for all labels, 12 → 10 sp, then truncate (`tabLabelSize`)                     | Spec §8: labels never wrap; per-label shrinking made tabs uneven at 360 dp / 1.3×.                                                                                           |
+| DS-5 | Quick-create labels      | one line                                                                               | Up to two lines                                                                                | "Journal entry" (and Russian labels) truncated at 360 dp / 1.3×.                                                                                                             |
+| DS-4 | Placeholder screens      | —                                                                                      | Editorial "In development" page with phase, no fake data                                       | Spec §3.1.                                                                                                                                                                   |
+
+## Android text measurement
+
+Centred italic serif text (EmptyState, ErrorState titles) must stretch to the full width: in a
+centred column Android under-measures the italic glyphs and clips the last word ("No projects
+yet" rendered as "No projects").
+
+## Known mock-up flaws (follow the spec, not the picture)
+
+Blocky font in some headings (must be Cormorant Garamond SemiBold Italic); drifting tab-bar icons in
+some screens (reference: calendar month); savings names in the list; no approved Create budget
+screen (build it in the style of Add transaction).

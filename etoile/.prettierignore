@@ -1,0 +1,13 @@
+node_modules
+.expo
+dist
+coverage
+design
+android
+ios
+package-lock.json
+docs/SPEC.md
+PROMPTS.md
+STITCH_PROMPTS.md
+STATUS.md
+CLAUDE.md
