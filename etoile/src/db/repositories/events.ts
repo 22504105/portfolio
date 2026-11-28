@@ -1,6 +1,7 @@
 import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
 
-import { splitSeries } from '@/domain/recurrence';
+import { addDays, diffDays } from '@/domain/dates';
+import { fromWall, splitSeries, toWall } from '@/domain/recurrence';
 import {
   eventInputSchema,
   eventPatchSchema,
@@ -222,10 +223,14 @@ export function createEventsRepo(ctx: RepoContext) {
       return created.id;
     },
 
-    /** Series-level edit: the occurrence's new start/end shift the series start by the same delta. */
+    /**
+     * Series-level edit. A new time for the chosen occurrence becomes the series' time: the series
+     * start keeps its own day (shifted by as many days as the occurrence moved) and takes the new
+     * wall-clock time and length — so it works across DST and when switching all-day on or off.
+     */
     applyToSeries(
       event: EventRow,
-      occurrence: { startAt: string; endAt: string },
+      occurrence: { originalStartAt?: string; startAt: string; endAt: string },
       patch: OccurrencePatch & {
         rrule?: string | null;
         allDay?: boolean;
@@ -240,11 +245,21 @@ export function createEventsRepo(ctx: RepoContext) {
       if (patch.allDay !== undefined) update.allDay = patch.allDay;
       if (patch.categoryId !== undefined) update.categoryId = patch.categoryId;
       if (patch.startAt || patch.endAt) {
-        const startDelta =
-          Date.parse(patch.startAt ?? occurrence.startAt) - Date.parse(occurrence.startAt);
-        const endDelta = Date.parse(patch.endAt ?? occurrence.endAt) - Date.parse(occurrence.endAt);
-        update.startAt = new Date(Date.parse(event.startAt) + startDelta).toISOString();
-        update.endAt = new Date(Date.parse(event.endAt) + endDelta).toISOString();
+        const oldZone = event.allDay ? 'UTC' : event.timezone;
+        const newZone = (patch.allDay ?? event.allDay) ? 'UTC' : event.timezone;
+        const newStart = patch.startAt ?? occurrence.startAt;
+        const newEnd = patch.endAt ?? occurrence.endAt;
+        // How many days after the series start the edited occurrence originally was.
+        const offsetDays = diffDays(
+          toWall(event.startAt, oldZone).day,
+          toWall(occurrence.originalStartAt ?? occurrence.startAt, oldZone).day,
+        );
+        const wall = toWall(newStart, newZone);
+        const seriesStart = fromWall({ ...wall, day: addDays(wall.day, -offsetDays) }, newZone);
+        update.startAt = new Date(seriesStart).toISOString();
+        update.endAt = new Date(
+          seriesStart + Math.max(0, Date.parse(newEnd) - Date.parse(newStart)),
+        ).toISOString();
       }
       updateSynced<EventRow>(ctx, events, event.id, eventPatchSchema.parse(update));
       return event.id;

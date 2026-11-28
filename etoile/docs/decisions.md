@@ -240,3 +240,59 @@ The mocks draw Task and Habit as tall bottom sheets over the dimmed screen. The 
 (the habit form scrolls), use the keyboard and open native date/time dialogs, which our own
 `Modal`-based sheet (D-012) handles poorly; they are modal stack pages (`create/[kind]`) with the
 mock's header (Cancel · serif title · Save) instead. Android back = Cancel.
+
+## D-030 — Own recurrence engine for a fixed RRULE subset instead of `rrule` (2026-11-28)
+
+Library replacement rule (spec §4, D-005 noted `rrule` 2.8.1 is unmaintained since 2023). The forms
+produce only `FREQ` (daily / weekly / monthly / yearly), `INTERVAL`, `BYDAY` (weekly),
+`BYMONTHDAY` (monthly task series), `COUNT` or `UNTIL` (a local date). `src/domain/recurrence.ts`
+parses and writes exactly that subset and expands it on **wall-clock dates in the event's IANA
+zone** with `@date-fns/tz`, converting each occurrence to UTC separately, so a weekly 09:00 event
+stays at 09:00 across DST (tested for Berlin spring and New York autumn). Anything outside the
+subset parses as "does not repeat" instead of guessing. `rrule` is not installed.
+
+- Months without the start's day (31st, 29 Feb) are skipped for events (RFC 5545 behaviour) but
+  clamped for task series (a monthly task "on the 31st" happens on 30 April and returns to the 31st
+  via `BYMONTHDAY`).
+- Task series: completing an occurrence creates the next one (same `series_id`, `COUNT`
+  decremented) and returns its id so Undo removes it (spec §5.5).
+- "This and following" ends the old series with `UNTIL` = the day before (or splits `COUNT`) and
+  starts a new series; "all events" with a new time keeps the series' first day and takes the new
+  wall-clock time and length (works across DST and when switching all-day on or off).
+
+## D-031 — All-day events are plain dates stored as UTC midnights (2026-11-28)
+
+`events.start_at` / `end_at` are timestamps, but an all-day event is date-only (spec §5.5): it is
+stored as `YYYY-MM-DDT00:00:00.000Z` with an **exclusive** end (a one-day event ends at the next
+midnight) and expanded in UTC, so it shows on the same dates in every time zone. The event keeps
+its `timezone` for when it is switched back to a timed event.
+
+## D-032 — Live reads across tables: `useRepoQuery` (2026-11-28)
+
+The calendar combines events, exceptions, tasks and deadlines and expands recurrence in code, which
+one `useLiveQuery` select cannot express. `useRepoQuery(tables, read, deps)` re-runs a synchronous
+repository read whenever one of the listed tables changes (the same expo-sqlite change events
+`useLiveQuery` uses). Writes still go only through repositories.
+
+## D-033 — JSON backup format and restore (2026-11-28)
+
+`src/services/backup.ts`: `{ format: 'etoile-backup', formatVersion: 1, schemaVersion, appVersion,
+exportedAt, tables }` with every not-deleted row of every synced table. Validation before anything
+is touched: JSON, our format, not from a newer app (format or migration count), only known tables
+and columns, unique string ids, required tables present. Restore runs in **one transaction**
+(`PRAGMA defer_foreign_keys`, delete children then parents, insert parents then children, owner
+rewritten to the current user) and rolls back completely on any error (tested). The sync outbox is
+cleared: the first sync of Phase 6 pushes the restored data as a whole. Before replacing, the
+screen saves the current data to `documents/backups/etoile-before-restore-*.json` and offers to
+share it. "Export all data (JSON)" writes the same format and opens the share sheet.
+
+## D-034 — Calendar interactions (2026-11-28)
+
+- Month: tapping a day opens the day view (spec §11.1); the agenda under the grid lists the selected
+  day (approved design 04).
+- Week and day: tapping an empty slot opens "New event" at that half hour. Tasks get a time slot from
+  the task form or the Inbox "Plan" action; dragging between days or into the grid is not part of
+  this phase.
+- A timed task without an end is drawn with its estimate, or 30 minutes.
+- Drag reordering (own `ReorderableList`, D-004) in the Inbox and in subtasks; every row also offers
+  "Move up / Move down" accessibility actions. Today keeps the manual order shared with the day view.

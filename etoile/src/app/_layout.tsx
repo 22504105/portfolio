@@ -56,6 +56,8 @@ function ThemedApp() {
           <Stack.Screen name="profile" />
           <Stack.Screen name="search" />
           <Stack.Screen name="create/[kind]" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="task/[id]/edit" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="event/[id]/edit" options={{ presentation: 'modal' }} />
         </Stack>
         <QuickCreateSheet />
       </ToastProvider>

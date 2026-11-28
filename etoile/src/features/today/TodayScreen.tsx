@@ -10,7 +10,13 @@ import { currentLocale, t } from '@/i18n';
 import { makeStyles } from '@/theme';
 
 import { HabitLogSheet } from './HabitLogSheet';
-import { HabitsSection, LaterSection, ScheduleSection, TasksSection } from './sections';
+import {
+  HabitsSection,
+  LaterSection,
+  ScheduleSection,
+  TasksSection,
+  UpcomingSection,
+} from './sections';
 import { useToday } from './useToday';
 
 /**
@@ -35,7 +41,12 @@ export function TodayScreen() {
 
   const data = today.data;
   const isBlank =
-    !!data && data.schedule.length === 0 && data.tasks.length === 0 && data.dueHabits.length === 0;
+    !!data &&
+    data.schedule.length === 0 &&
+    data.tasks.length === 0 &&
+    data.dueHabits.length === 0 &&
+    today.events.length === 0 &&
+    today.allDayEvents.length === 0;
   const doneParts = data
     ? [
         data.tasksDone ? t('count.tasks', { count: data.tasksDone }) : null,
@@ -82,12 +93,15 @@ export function TodayScreen() {
         <>
           <ScheduleSection
             tasks={data.schedule}
+            events={today.events}
+            allDay={today.allDayEvents}
             timeFormat={today.preferences.timeFormat as '24h' | '12h'}
             onToggle={today.setTaskDone}
             categoryName={today.categoryName}
           />
           <TasksSection
             tasks={data.tasks}
+            inboxCount={today.inboxCount}
             onToggle={today.setTaskDone}
             categoryName={today.categoryName}
           />
@@ -97,12 +111,16 @@ export function TodayScreen() {
             onToggle={today.toggleHabit}
             onLog={(item) => setLogging({ habit: item.habit, initial: item.log?.quantity ?? 0 })}
           />
-          <LaterSection
-            title={t('today.upcoming')}
-            body={t('today.upcomingLater')}
-            phase="3–4"
-            testID="today-upcoming"
-          />
+          {today.deadlines.length ? (
+            <UpcomingSection deadlines={today.deadlines} day={today.day} />
+          ) : (
+            <LaterSection
+              title={t('today.upcoming')}
+              body={t('today.upcomingLater')}
+              phase="3–4"
+              testID="today-upcoming"
+            />
+          )}
           <LaterSection
             title={t('today.quickNote')}
             body={t('today.quickNoteLater')}

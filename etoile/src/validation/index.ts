@@ -189,6 +189,7 @@ export const taskFormSchema = z
     priority: z.enum(PRIORITIES),
     categoryId: id.nullable(),
     description: z.string().max(20_000),
+    rrule: z.string().max(500).nullable(),
   })
   .refine((v) => v.dateMode !== 'pick' || v.pickedDate !== null, {
     message: 'Pick a date',
@@ -197,6 +198,10 @@ export const taskFormSchema = z
   .refine((v) => v.time === null || v.dateMode !== 'inbox', {
     message: 'A timed task needs a date',
     path: ['time'],
+  })
+  .refine((v) => v.rrule === null || v.dateMode !== 'inbox', {
+    message: 'A repeating task needs a date',
+    path: ['rrule'],
   });
 export type TaskFormValues = z.infer<typeof taskFormSchema>;
 
@@ -278,3 +283,25 @@ export const reflectionInputSchema = z.object({
   notes: reflectionText,
 });
 export type ReflectionInput = z.infer<typeof reflectionInputSchema>;
+
+export const eventFormSchema = z
+  .object({
+    title,
+    allDay: z.boolean(),
+    startDay: dayString,
+    startTime: hhmm,
+    endDay: dayString,
+    endTime: hhmm,
+    location: z.string().max(500),
+    description: z.string().max(20_000),
+    categoryId: id.nullable(),
+    rrule: z.string().max(500).nullable(),
+  })
+  .refine(
+    (v) =>
+      v.allDay
+        ? v.endDay >= v.startDay
+        : `${v.endDay}T${v.endTime}` >= `${v.startDay}T${v.startTime}`,
+    { message: 'End must not be before start', path: ['endTime'] },
+  );
+export type EventFormValues = z.infer<typeof eventFormSchema>;

@@ -22,3 +22,10 @@ Things known to need attention on iPhone. Android is the only tested platform un
 - **Fonts**: both families are loaded with `expo-font` at runtime; consider embedding them with
   the `expo-font` config plugin for a faster first frame on both platforms.
 - **Bundle identifier**: `com.evgeniy.etoile` (same as Android, D-007).
+- **Backups (Phase 2)**: export uses the system share sheet (`expo-sharing`, UTI `public.json`) and
+  restore uses the document picker (`expo-document-picker`); check that iOS lists `.json` files from
+  Files / iCloud Drive and that the share sheet offers "Save to Files".
+- **Time grid**: the week and day views use `Pressable` `locationY` for slot taps and a nested
+  `ScrollView` for the week; check scrolling feel and slot accuracy on iPhone.
+- **Drag reorder** (`ReorderableList`): long-press activation inside a `ScrollView`; check it does
+  not fight the scroll gesture or iOS long-press menus.

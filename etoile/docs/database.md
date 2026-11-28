@@ -21,7 +21,13 @@ live queries.
   every local edit).
 - Reads exclude `deleted_at IS NOT NULL` by default.
 - **Points in time** — UTC ISO strings. **Date-only values** — `YYYY-MM-DD` text, no time zone.
-  Events store an IANA `timezone`.
+  Events store an IANA `timezone`; recurrence expands on wall-clock time in that zone (D-030).
+- **All-day events** — `start_at` / `end_at` are UTC midnights (`YYYY-MM-DDT00:00:00.000Z`), end
+  exclusive, expanded in UTC: plain dates in every time zone (D-031).
+- **Recurrence** — an RRULE subset (`FREQ`, `INTERVAL`, `BYDAY`, `BYMONTHDAY`, `COUNT` / `UNTIL` as a
+  local date); `event_exceptions` holds cancelled or modified occurrences keyed by the original start
+  (normalised UTC ISO). A recurring task is a series: one row per pending occurrence, same
+  `series_id`, `COUNT` counts the remaining occurrences.
 - **Money** — `amount_minor` integer (minor units) + ISO 4217 `currency`. Never floats.
 - **JSON** columns (dashboard layout, interests, default reminders) are text validated by Zod.
 - Booleans are integers 0/1 (Drizzle `mode: 'boolean'`).
@@ -89,6 +95,9 @@ migration never drops user data without an explicit data-preserving step. The ba
 | `src/db/DatabaseProvider.tsx` | current file + repositories; switching owner remounts the tree |
 | `src/db/repositories/*`       | the only write path: Zod → row + outbox in one transaction     |
 | `src/db/hooks.ts`             | live queries (`usePreferences`)                                |
+| `src/db/live.ts`              | live single-table reads for screens (tasks, habits, …)         |
+| `src/db/useRepoQuery.ts`      | live multi-table reads through repositories (calendar, D-032)  |
+| `src/services/backup.ts`      | JSON backup: export, validation, transactional restore (D-033) |
 
 ## Repository contract
 
