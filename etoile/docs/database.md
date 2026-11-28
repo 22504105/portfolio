@@ -100,6 +100,13 @@ migration never drops user data without an explicit data-preserving step. The ba
 | `src/services/backup.ts`        | JSON backup: export, validation, transactional restore (D-033) |
 | `src/db/repositories/studio.ts` | projects, milestones, notes, journal, tags, ideas, attachments |
 
+### Migration history
+
+| #    | File                              | Change                                                                  |
+| ---- | --------------------------------- | ----------------------------------------------------------------------- |
+| 0000 | `0000_init.sql`                   | All tables (Phase 1b)                                                   |
+| 0001 | `0001_aspiring_james_howlett.sql` | `goals.completed_at` (Phase 4, additive; old backups restore with null) |
+
 ## Repository contract
 
 Every write goes through `insertSynced` / `updateSynced` / `softDeleteSynced` / `restoreSynced`

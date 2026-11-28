@@ -22,9 +22,12 @@ export function HabitLogSheet({
   initial,
   onSave,
   onClose,
+  dayLabel,
 }: {
   habit: Habit | null;
   initial: number;
+  /** Shown above the stepper; defaults to "Today" (the habit details screen logs past days). */
+  dayLabel?: string;
   onSave: (habit: Habit, quantity: number) => void;
   onClose: () => void;
 }) {
@@ -41,6 +44,7 @@ export function HabitLogSheet({
           initial={initial}
           onSave={onSave}
           onClose={onClose}
+          dayLabel={dayLabel}
         />
       ) : null}
     </BottomSheet>
@@ -52,9 +56,11 @@ function SheetBody({
   initial,
   onSave,
   onClose,
+  dayLabel,
 }: {
   habit: Habit;
   initial: number;
+  dayLabel?: string;
   onSave: (habit: Habit, quantity: number) => void;
   onClose: () => void;
 }) {
@@ -70,7 +76,7 @@ function SheetBody({
   return (
     <View style={styles.body}>
       <Text variant="eyebrow" color="textSecondary" align="center">
-        {t('habitLog.today')}
+        {dayLabel ?? t('habitLog.today')}
       </Text>
       <View style={styles.stepper}>
         <IconButton

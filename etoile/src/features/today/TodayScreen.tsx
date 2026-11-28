@@ -28,9 +28,9 @@ import {
 import { useToday } from './useToday';
 
 /**
- * Today (SPEC §10): a magazine page for the day on real local data. Schedule (timed tasks), Tasks
- * and Habits work now; Upcoming deadlines, Quick note and Month at a glance arrive with their
- * phases and say so instead of showing placeholder data.
+ * Today (SPEC §10): a magazine page for the day on real local data — schedule, tasks, habits (long
+ * press opens the habit's statistics), upcoming project and goal deadlines (tap to open) and the
+ * quick note. Month at a glance arrives with finance (Phase 5) and says so.
  */
 export function TodayScreen() {
   const styles = useStyles();

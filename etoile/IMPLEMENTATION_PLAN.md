@@ -64,9 +64,17 @@ One phase at a time; each phase ends with a report and a stop for review.
 - [x] Ideas: capture, types, conversion to note / task / project without duplication (D-037)
 - [x] Local image attachments (photo picker → documents folder); Today quick note
 
-## Phase 4 — Goals, habits, reviews
+## Phase 4 — Goals, habits, reviews ✅
 
-- [ ] Goals (three progress methods), habits (all types, pauses, stats, heatmap), reviews
+- [x] Goals: three progress methods, milestones, linked tasks, complete / reopen / archive / delete,
+      completed and archived list, quick-create and edit (D-038)
+- [x] Habits: week grid in Progress, details with current / longest streak, completion, this week /
+      month, month heatmap with navigation (doubles as history calendar), history, pause / resume,
+      archive / restore, edit, delete with Undo
+- [x] Reviews: daily / weekly / monthly from stored records with previous-period navigation
+- [x] Today: habit circles open statistics (long press), deadlines open their goal / project
+- [x] Streak tests for pauses, rest days, week start and time-zone day boundaries; migration 0001
+      (`goals.completed_at`); Russian plurals on Hermes via `intl-pluralrules` (D-039)
 
 ## Phase 5 — Finance
 
