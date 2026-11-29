@@ -917,6 +917,11 @@ export const en = {
     budgetNear: '“{{name}}” is close to its limit.',
     budgetOver: '“{{name}}” is over its limit.',
     generic: 'You have a reminder',
+    batteryTitle: 'Reminders may be late',
+    batteryBody:
+      'Battery saving is on for ÉTOILE. Samsung, Xiaomi and Huawei phones then pause the app in the background, and reminders arrive late or not at all.',
+    batteryAction: 'Allow background work',
+    batteryToast: 'Battery saving may delay reminders.',
     remindersAndAlerts: 'Reminders & alerts',
     categories: {
       events: 'Events',

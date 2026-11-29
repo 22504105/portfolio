@@ -507,3 +507,19 @@ categories through the polyfill.
   becomes a target.
 - Delivery is still best effort: battery optimisers can drop alarms (help text in Settings →
   Notifications). Never promise delivery.
+
+## D-045 — Battery optimisation warning (2026-11-29)
+
+- Checked on the owner's Samsung (One UI, Android 12): with battery optimisation on, the app is
+  frozen about a minute after going to the background (`FreecessController`), and an exact alarm
+  due meanwhile is deferred ("Deferring alarm … due to freecess"). On the next app start the
+  reconciliation cancels it as past — the reminder is lost. A deferred alarm can also be released
+  much later (seen 17 minutes late for an already deleted event). With the app exempted, the same
+  test fired at the exact minute.
+- The app does not change the setting itself. When optimisation applies (`expo-battery`
+  `isBatteryOptimizationEnabledAsync`), Settings → Notifications shows "Reminders may be late"
+  with **Allow background work**, which opens the system prompt
+  (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` via `expo-intent-launcher`; falls back to the
+  optimisation list, then app settings). Setting a reminder shows the same hint as a toast, once
+  per app run. The state is re-checked when the app returns to the foreground.
+- Google Play restricts the direct prompt permission; the APK is sideloaded (as D-044).
