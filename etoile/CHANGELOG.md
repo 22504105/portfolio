@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.1.0 — unreleased
+## 1.0.0 — unreleased
+
+### Phase 8 — release preparation
+
+- App icon: the cream four-point star on Rosewood, with an adaptive icon and a single-tone themed
+  icon for Android 13+.
+- Version 1.0.0; install and update guide, known limitations, manual QA checklist.
 
 ### Phase 7 — notifications, lock, search, polish
 

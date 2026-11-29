@@ -126,6 +126,10 @@ put them in `EXPO_PUBLIC_*` variables or `.env` files of the app.
 3. **Play Protect** may warn that the app is unknown — expected for apps installed outside Google
    Play: choose "Install anyway" (the wording differs by phone).
 4. Open ÉTOILE. The first launch shows onboarding; everything is stored on the phone.
+5. **Reminders:** set the first reminder, allow notifications, then in Profile → Notifications tap
+   **Allow background work** if the "Reminders may be late" note is shown (or: Settings → Apps →
+   ÉTOILE → Battery → Unrestricted). On Samsung, Xiaomi and Huawei phones reminders are otherwise
+   delayed or lost while the app is in the background (D-045).
 
 Installing via USB instead: `adb install -r path\to\app.apk` (`-r` keeps the data).
 
@@ -144,8 +148,45 @@ instead of losing anything.
 Never uninstall to "fix" an update problem — that deletes the local data. Check the three points
 above instead.
 
-## 7. What this phase did not do
+## 7. The preview APK (version 1.0.0)
 
-No EAS build was triggered from the development environment (it needs the owner's Expo account and
-uses the monthly build quota). Run the commands in §1–§2 yourself; the first one creates the
-keystore that §4 backs up.
+The release command — **uses one build from the EAS monthly quota, run it yourself**:
+
+```powershell
+npx eas-cli build --profile preview --platform android
+```
+
+Before the first preview build, decide the signing key (§8) — it can never change afterwards.
+
+## 8. Moving from the build that is on the phone now
+
+The phone currently has **"ÉTOILE Dev"**: a local release build of the development configuration,
+signed with the generated `android/app/debug.keystore`. Any APK signed with another key — the EAS
+keystore or a new release keystore — **cannot install over it**. The switch therefore needs one
+uninstall, and uninstalling deletes the local database. Do it like this:
+
+1. Make sure the data is safe: Profile → Account shows **Synced** (everything is on the server),
+   and Profile → Data → **Export JSON** to keep a copy outside the phone.
+2. Uninstall ÉTOILE Dev.
+3. Install the new APK, sign in with the same account: the data comes back from the server (or
+   restore the JSON copy in Profile → Data).
+4. Allow notifications and background work again (§5, step 5).
+
+After that, every later APK with the same key and a higher versionCode installs over it and keeps
+the data.
+
+## 9. Known limitations (1.0.0)
+
+- **Android only**, installed as an APK; no Play Store. iPhone is Phase 9.
+- **Reminders are best effort.** Exact alarms are requested (D-044), but battery optimisers can
+  still delay or drop them unless background work is allowed (D-045). A reminder deferred by the
+  phone can also arrive late after its record was changed or deleted.
+- **App / journal / finance lock** is access protection, not encryption of the stored data.
+- **Sync:** the newest edit wins; the other version is kept (notes and journal as a copy, the rest
+  in Data → Sync conflicts). No real-time collaboration.
+- **Search** covers titles, names, descriptions and note / journal text; attachments and tags are
+  not searched. Journal and transactions are hidden from search while locked.
+- **Images** in notes, journal and projects sync only for signed-in users; the JSON backup keeps
+  their records, not the image files.
+- Email confirmation and password reset depend on Supabase's built-in mailer (low hourly limit)
+  until a custom SMTP is configured.
