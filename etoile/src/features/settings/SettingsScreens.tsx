@@ -12,7 +12,7 @@ import {
   Palette,
   type LucideIcon,
 } from 'lucide-react-native';
-import { createElement, useState } from 'react';
+import { createElement, useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 
 import { Screen } from '@/components/layout/Screen';
@@ -113,11 +113,27 @@ export function ProfileScreen() {
     { title: t('data.title'), icon: Folder, href: '/settings/data', testID: 'profile-data' },
     { title: t('settings.about'), icon: Info, href: '/settings/about', testID: 'profile-about' },
   ];
-  const commitName = () => {
+  // The name saves itself: shortly after typing stops, on blur / Done, and when leaving the
+  // screen (Back does not always blur the field first).
+  const pendingName = useRef<string | null>(null);
+  const saveName = useCallback(
+    (value: string | null) => {
+      if (value === null) return;
+      const trimmed = value.trim().slice(0, 80);
+      const current = repos.profiles.getOrCreate().displayName;
+      if (trimmed !== current) repos.profiles.update({ displayName: trimmed });
+    },
+    [repos],
+  );
+  useEffect(() => {
+    pendingName.current = name;
     if (name === null) return;
-    const trimmed = name.trim().slice(0, 80);
-    if (trimmed && trimmed !== profile?.displayName)
-      repos.profiles.update({ displayName: trimmed });
+    const id = setTimeout(() => saveName(name), 600);
+    return () => clearTimeout(id);
+  }, [name, saveName]);
+  useEffect(() => () => saveName(pendingName.current), [saveName]);
+  const commitName = () => {
+    saveName(name);
     setName(null);
   };
   return (

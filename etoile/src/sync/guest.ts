@@ -1,7 +1,8 @@
 import { eq } from 'drizzle-orm';
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 
-import { appMeta, syncConflicts, syncOutbox } from '@/db/schema';
+import type { Repositories } from '@/db/repositories';
+import { appMeta, profiles, syncConflicts, syncOutbox } from '@/db/schema';
 import { SYNC_TABLES, SYNC_TABLE_NAMES, type SyncTableName } from '@/db/syncTables';
 import type { AppDb } from '@/db/types';
 import { hasNaturalKey, naturalId } from '@/domain/uuid';
@@ -141,4 +142,18 @@ export function guestImportPending(db: AppDb): boolean {
 
 export function clearGuestImportPending(db: AppDb): void {
   db.delete(appMeta).where(eq(appMeta.key, GUEST_IMPORT_PENDING)).run();
+}
+
+/**
+ * The name typed during onboarding (as a guest) fills the account's profile when the account has
+ * no name yet — also when the guest has no other data and nothing is imported. An existing account
+ * name is never replaced. Returns whether the name was taken over.
+ */
+export function adoptGuestName(guest: AppDb, account: Repositories): boolean {
+  const row = guest.select().from(profiles).limit(1).get() as { displayName: string } | undefined;
+  const name = row?.displayName.trim() ?? '';
+  if (!name) return false;
+  if (account.profiles.getOrCreate().displayName.trim()) return false;
+  account.profiles.update({ displayName: name });
+  return true;
 }

@@ -263,8 +263,9 @@ describe('sync engine (SPEC §5.4)', () => {
     const b = device(server, 'b');
     a.repos.categories.create({ scope: 'expense', name: 'Food' });
     b.repos.categories.create({ scope: 'expense', name: 'Food' });
-    a.repos.preferences.get();
-    b.repos.preferences.get();
+    // Real edits (a default row that was only read is not synced: see the singleton tests below).
+    a.repos.preferences.update({ currency: 'USD' });
+    b.repos.preferences.update({ currency: 'TRY' });
     await syncOnce(a.sync);
     const r = await syncOnce(b.sync);
     expect(r.error).toBeNull();
@@ -340,5 +341,43 @@ describe('restore while signed in', () => {
     await syncOnce(a.sync);
     expect(server.get('tasks', t.id)?.title).toBe('From backup');
     expect(a.repos.tasks.get(later.id)?.title).toBe('Created later');
+  });
+});
+
+describe('singleton rows on a newly signed-in device', () => {
+  it("does not overwrite the account's name and preferences with the new device's defaults", async () => {
+    const server = new FakeServer();
+    const a = device(server, 'a');
+    a.repos.profiles.update({ displayName: 'Анна' });
+    a.repos.preferences.update({ language: 'ru', onboardedAt: '2026-11-01T10:00:00.000Z' });
+    await syncOnce(a.sync);
+
+    // Later, a second phone opens the account's empty file: screens read the profile and the
+    // preferences before the first sync has pulled anything.
+    const b = device(server, 'b');
+    b.ctx.now = () => new Date(Date.UTC(2026, 11, 5, 9, 0, 0)).toISOString();
+    expect(b.repos.profiles.getOrCreate().displayName).toBe('');
+    expect(b.repos.preferences.get().onboardedAt).toBeNull();
+
+    await syncOnce(b.sync);
+    expect(b.repos.profiles.getOrCreate().displayName).toBe('Анна');
+    expect(b.repos.preferences.get().language).toBe('ru');
+    expect(b.repos.preferences.get().onboardedAt).toBe('2026-11-01T10:00:00.000Z');
+
+    await syncOnce(a.sync);
+    expect(a.repos.profiles.getOrCreate().displayName).toBe('Анна');
+  });
+
+  it('a real edit on the new device still wins over the older server value', async () => {
+    const server = new FakeServer();
+    const a = device(server, 'a');
+    a.repos.profiles.update({ displayName: 'Анна' });
+    await syncOnce(a.sync);
+    const b = device(server, 'b');
+    b.ctx.now = () => new Date(Date.UTC(2026, 11, 5, 9, 0, 0)).toISOString();
+    b.repos.profiles.update({ displayName: 'Аня' });
+    await syncOnce(b.sync);
+    await syncOnce(a.sync);
+    expect(a.repos.profiles.getOrCreate().displayName).toBe('Аня');
   });
 });

@@ -5,11 +5,11 @@ import { useEffect, useState } from 'react';
 import { PENDING_SIGNUP_KEY } from '@/account/AuthProvider';
 import { Dialog, useToast } from '@/components/ui';
 import { openAppDatabase } from '@/db/client';
-import { useDatabase } from '@/db/DatabaseProvider';
+import { useDatabase, useRepositories } from '@/db/DatabaseProvider';
 import { appMeta } from '@/db/schema';
 import { t } from '@/i18n';
 
-import { hasGuestData, importGuestData } from './guest';
+import { adoptGuestName, hasGuestData, importGuestData } from './guest';
 import { useSync } from './SyncProvider';
 
 const DECISION_KEY = 'guest_decision';
@@ -24,6 +24,7 @@ const DECISION_KEY = 'guest_decision';
  */
 export function GuestDataBridge() {
   const { db, owner, userId } = useDatabase();
+  const repos = useRepositories();
   const sync = useSync();
   const toast = useToast();
   const [ask, setAsk] = useState(false);
@@ -43,6 +44,8 @@ export function GuestDataBridge() {
         importGuestData(guest.db, db, userId, mode, () => new Date().toISOString());
         toast({ message: t(mode === 'copy' ? 'account.guestCopied' : 'account.guestMerged') });
       }
+      // The name typed during onboarding fills an account that has none yet.
+      adoptGuestName(guest.db, repos);
     } finally {
       guest.close();
     }
@@ -64,8 +67,14 @@ export function GuestDataBridge() {
       // Existing account: ask only after the first successful pull of this file.
       if (sync.cycles === 0) return;
       const guest = openAppDatabase({ kind: 'guest' });
-      const has = hasGuestData(guest.db);
-      guest.close();
+      let has = false;
+      try {
+        has = hasGuestData(guest.db);
+        // Nothing else to merge: still keep the name from onboarding if the account has none.
+        if (!has) adoptGuestName(guest.db, repos);
+      } finally {
+        guest.close();
+      }
       if (has) setAsk(true);
       else decide('none');
     })();

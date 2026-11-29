@@ -80,6 +80,36 @@ function selectOwned(
     .get() as Row | undefined;
 }
 
+/** The oldest possible timestamp: any real version of a row is newer. */
+export const PLACEHOLDER_TIME = '1970-01-01T00:00:00.000Z';
+
+/**
+ * Creates the default row of a per-user singleton (profile, preferences) that a screen needs
+ * before anything was saved. It is stamped with the epoch and is NOT queued for sync: on a device
+ * that has just signed in, the account's real row from the server must replace it, never the
+ * other way round. The first real `update` gives it a current timestamp and queues it.
+ */
+export function insertPlaceholder<T extends Row>(
+  ctx: RepoContext,
+  table: SyncTable,
+  values: Record<string, unknown>,
+): T {
+  return ctx.db.transaction((tx) => {
+    const id = pickId(tx, ctx, table, values);
+    tx.insert(table)
+      .values({
+        ...values,
+        id,
+        userId: ctx.userId,
+        createdAt: PLACEHOLDER_TIME,
+        updatedAt: PLACEHOLDER_TIME,
+        version: 1,
+      })
+      .run();
+    return selectOwned(tx, ctx, table, id) as T;
+  });
+}
+
 /**
  * Inserts a row with id, owner, timestamps and version 1, plus its outbox entry, in one
  * transaction (SPEC §5.4). Returns the stored row.
