@@ -15,6 +15,13 @@
       "when": 1795888529832,
       "tag": "0001_aspiring_james_howlett",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795911554823,
+      "tag": "0002_search_fts",
+      "breakpoints": true
     }
   ]
 }

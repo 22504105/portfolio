@@ -45,7 +45,7 @@ export type EventFormProps =
 /**
  * Create / edit an event (SPEC §11.2, approved design 07-create-event): title, all-day, start and
  * end, category, location, description, repeat. Editing a recurring event asks which occurrences
- * the change applies to. Reminders stay hidden until Phase 7 (SPEC §16).
+ * the change applies to. Reminders: ReminderField (SPEC §16).
  */
 export function EventForm(props: EventFormProps) {
   'use no memo'; // react-hook-form keeps mutable state; opt out of the React Compiler here.

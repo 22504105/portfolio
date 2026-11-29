@@ -52,8 +52,8 @@ const fromHhmm = (hhmm: string) => {
 /**
  * Create / edit a task (SPEC §11.3, approved design 07-create-task): title, date (Today / Tomorrow /
  * Pick date / Inbox), optional time, duration, priority, repeat; "More options" adds category and
- * description. Subtasks are edited on the task's details screen; the project link arrives with
- * Phase 3 and reminders with Phase 7 (SPEC §16) — nothing is shown before it works.
+ * description. Subtasks are edited on the task's details screen; the project link and
+ * reminders (ReminderField, SPEC §16) are in the form.
  */
 export function TaskForm({
   params,

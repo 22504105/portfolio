@@ -55,8 +55,23 @@ export function daysBetween(from: Day, to: Day): Day[] {
   return out;
 }
 
-/** The local calendar day of a moment, in the given IANA time zone (default: device). */
-export function localDay(at: Date, timeZone?: string): Day {
+/** A pinned IANA zone (Settings → Language & region), or null to follow the device. */
+let workingZone: string | null = null;
+
+/** Called when the pinned time zone preference changes (null = follow the device). */
+export function setWorkingTimeZone(zone: string | null): void {
+  workingZone = zone;
+}
+
+export function workingTimeZone(): string | null {
+  return workingZone;
+}
+
+/**
+ * The local calendar day of a moment, in the given IANA time zone (default: the working zone —
+ * pinned, or the device's).
+ */
+export function localDay(at: Date, timeZone: string | undefined = workingZone ?? undefined): Day {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',

@@ -1,3 +1,4 @@
+import { localDay } from '@/domain/dates';
 import { categorySeeds, INTERESTS, plannerHourOptions } from '@/domain/onboarding';
 import {
   addMinutesIso,
@@ -6,6 +7,7 @@ import {
   isHhmm,
   isoToHhmm,
   localToIso,
+  setWorkingTimeZone,
   minutesToHhmm,
 } from '@/domain/time';
 import { arrangeTodayTasks, nextSortOrder, quantityStep, stepQuantity } from '@/domain/today';
@@ -18,6 +20,19 @@ describe('time helpers', () => {
     expect(isoToHhmm(iso)).toBe('14:30');
     const local = new Date(iso);
     expect([local.getFullYear(), local.getMonth(), local.getDate()]).toEqual([2026, 10, 28]);
+  });
+
+  it('uses a pinned time zone for clock times when one is set', () => {
+    expect(localToIso('2026-11-28', '14:30', 'Asia/Tokyo')).toBe('2026-11-28T05:30:00.000Z');
+    expect(isoToHhmm('2026-11-28T05:30:00.000Z', 'Asia/Tokyo')).toBe('14:30');
+    expect(isoToHhmm('2026-11-28T05:30:00.000Z', 'America/New_York')).toBe('00:30');
+    setWorkingTimeZone('Europe/Minsk');
+    try {
+      expect(localToIso('2026-11-28', '09:00')).toBe('2026-11-28T06:00:00.000Z');
+      expect(isoToHhmm('2026-11-28T06:00:00.000Z')).toBe('09:00');
+    } finally {
+      setWorkingTimeZone(null);
+    }
   });
 
   it('rejects invalid days and times', () => {
@@ -143,5 +158,18 @@ describe('weekday mask helpers', () => {
     const withSunday = toggleWeekday(WORKDAYS_MASK, 0);
     expect(hasWeekday(withSunday, 0)).toBe(true);
     expect(toggleWeekday(withSunday, 0)).toBe(WORKDAYS_MASK);
+  });
+});
+
+describe('working time zone', () => {
+  it('makes localDay follow a pinned zone by default', () => {
+    const at = new Date('2026-11-28T23:30:00.000Z');
+    setWorkingTimeZone('Asia/Tokyo');
+    try {
+      expect(localDay(at)).toBe('2026-11-29');
+    } finally {
+      setWorkingTimeZone(null);
+    }
+    expect(localDay(at, 'America/New_York')).toBe('2026-11-28');
   });
 });

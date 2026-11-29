@@ -1,9 +1,11 @@
-import { isDay, type Day } from './dates';
+import { TZDate } from '@date-fns/tz';
+
+import { isDay, workingTimeZone, type Day } from './dates';
 
 /**
  * Wall-clock helpers for timed tasks (SPEC §5.5). Points in time are stored as UTC ISO strings;
- * the user enters a local day + HH:MM in the device time zone. (A pinned time zone from Settings
- * arrives in Phase 7 together with the setting itself.)
+ * the user enters a local day + HH:MM in the working time zone: the device's, or the zone pinned in
+ * Settings → Language & region (set through `setWorkingTimeZone`, see config/timezone.ts).
  */
 
 export type Hhmm = string;
@@ -14,18 +16,24 @@ export function isHhmm(value: string): boolean {
   return HHMM_RE.test(value);
 }
 
-/** Local `day` + `HH:MM` in the device time zone → UTC ISO string. */
-export function localToIso(day: Day, time: Hhmm): string {
+export { setWorkingTimeZone } from './dates';
+
+/** Local `day` + `HH:MM` in the working time zone (or `zone`) → UTC ISO string. */
+export function localToIso(day: Day, time: Hhmm, zone: string | null = workingTimeZone()): string {
   if (!isDay(day)) throw new RangeError(`Not a YYYY-MM-DD day: ${day}`);
   const m = HHMM_RE.exec(time);
   if (!m) throw new RangeError(`Not an HH:MM time: ${time}`);
   const [y, mo, d] = day.split('-').map(Number);
+  if (zone) {
+    const ms = new TZDate(y, mo - 1, d, Number(m[1]), Number(m[2]), 0, zone).getTime();
+    return new Date(ms).toISOString();
+  }
   return new Date(y, mo - 1, d, Number(m[1]), Number(m[2])).toISOString();
 }
 
-/** UTC ISO → `HH:MM` on the device clock. */
-export function isoToHhmm(iso: string): Hhmm {
-  const date = new Date(iso);
+/** UTC ISO → `HH:MM` on the working clock (or in `zone`). */
+export function isoToHhmm(iso: string, zone: string | null = workingTimeZone()): Hhmm {
+  const date = zone ? new TZDate(Date.parse(iso), zone) : new Date(iso);
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 

@@ -1,7 +1,7 @@
 import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 /**
- * Local-only tables — never synced (SPEC §19.2). FTS5 tables arrive with search (Phase 7).
+ * Local-only tables — never synced (SPEC §19.2). FTS5 tables for search live in migration 0002 (raw SQL, not in this schema).
  */
 
 /** Ordered log of local mutations, written in the same transaction as the row (SPEC §5.4). */

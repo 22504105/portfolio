@@ -1,5 +1,7 @@
 import { getCalendars } from 'expo-localization';
 
+import { setWorkingTimeZone } from '@/domain/time';
+
 /**
  * Time zone (SPEC §5.5, §18): the device's IANA zone, unless the user pinned one in Language &
  * region. New events store it; the calendar displays in it.
@@ -23,6 +25,8 @@ export function deviceTimeZone(): string {
 /** Set from preferences (PreferencesBridge); null follows the device. */
 export function setPinnedTimeZone(zone: string | null): void {
   pinned = zone && isValidTimeZone(zone) ? zone : null;
+  // Clock times (task times, event times on screen) follow the same zone as calendar days.
+  setWorkingTimeZone(pinned);
 }
 
 export function isValidTimeZone(zone: string): boolean {

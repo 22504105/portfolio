@@ -30,7 +30,7 @@ import { useEnsureFinanceCategories, useFinanceCategories, useMoney } from './sh
 /**
  * Budgets (SPEC §14.3, approved design 24-budgets): this month's overall and per-category budgets,
  * each in exactly one currency, with spent / left and a calm "close to limit" / "over by" note.
- * The 80 % / 100 % notifications arrive with Phase 7.
+ * The 80 % / 100 % notifications come from the notification planner (SPEC §16).
  */
 export function BudgetsScreen() {
   const styles = useStyles();
