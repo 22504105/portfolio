@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { preferencesPatchSchema, type PreferencesPatch } from '@/validation';
 
 import { userPreferences } from '../schema';
-import { insertSynced, updateSynced, type RepoContext } from './base';
+import { insertPlaceholder, updateSynced, type RepoContext } from './base';
 
 type Row = typeof userPreferences.$inferSelect;
 
@@ -41,14 +41,14 @@ export function createPreferencesRepo(ctx: RepoContext) {
   return {
     /** The single preferences row for this user, created with defaults on first access. */
     get(): Preferences {
-      return decodePreferences(find() ?? insertSynced<Row>(ctx, userPreferences, {}));
+      return decodePreferences(find() ?? insertPlaceholder<Row>(ctx, userPreferences, {}));
     },
     update(patch: PreferencesPatch): Preferences {
       const data: Record<string, unknown> = { ...preferencesPatchSchema.parse(patch) };
       for (const field of JSON_FIELDS) {
         if (data[field] !== undefined) data[field] = JSON.stringify(data[field]);
       }
-      const current = find() ?? insertSynced<Row>(ctx, userPreferences, {});
+      const current = find() ?? insertPlaceholder<Row>(ctx, userPreferences, {});
       return decodePreferences(
         updateSynced<Row>(ctx, userPreferences, current.id, data) ?? current,
       );

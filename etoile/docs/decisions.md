@@ -539,3 +539,18 @@ categories through the polyfill.
   SHA-256 `F5:40:72:C7:…:B4:E5:CD`), passwords next to it, signing values in the user Gradle
   properties; `plugins/withReleaseSigning.js` wires them into every prebuild. The owner uploads the
   same file to EAS and keeps an offline copy (`docs/deployment.md` §3–4).
+
+## D-047 — Profile name and per-user default rows (2026-11-29)
+
+- **Bug (owner):** the name typed during onboarding did not show in Profile after signing in, and
+  a changed name did not always stay.
+- **Causes:** (1) a newly opened account file created the default profile and preferences rows
+  with the current time and queued them; sync pushes before it pulls, and last-write-wins let these
+  empty defaults overwrite the account's real name and preferences on the server. (2) Signing into
+  an existing account with no other guest data imported nothing, so the onboarding name was lost.
+  (3) Profile saved the name only on blur / Done; Back could leave without saving.
+- **Fix:** default singleton rows are placeholders stamped with the epoch and not queued
+  (`insertPlaceholder`); any real server version replaces them, the first real edit gets a current
+  time and syncs. After the first pull, the onboarding name fills the account when its name is
+  empty (`adoptGuestName`; never replaces an existing name; not for "Keep separate"). Profile saves
+  the name 0.6 s after typing stops, on blur / Done and when leaving the screen.

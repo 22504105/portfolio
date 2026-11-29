@@ -1,7 +1,7 @@
 import { syncOutbox } from '@/db/schema';
 import { naturalId } from '@/domain/uuid';
 import { pendingCount } from '@/sync/engine';
-import { guestImportPending, hasGuestData, importGuestData } from '@/sync/guest';
+import { adoptGuestName, guestImportPending, hasGuestData, importGuestData } from '@/sync/guest';
 
 import { createTestContext, createTestDb } from '../helpers/db';
 
@@ -80,5 +80,43 @@ describe('guest → account (SPEC §5.3)', () => {
     expect(account.transactions.list()[0].categoryId).toBe(accountFood.id);
     expect(account.preferences.get().weekStart).toBe(1);
     expect(account.notes.list()).toHaveLength(1);
+  });
+});
+
+describe('the name typed during onboarding', () => {
+  function guestNamed(name: string) {
+    const { db } = createTestDb();
+    const { repos } = createTestContext(db, 'guest');
+    repos.profiles.update({ displayName: name });
+    return db;
+  }
+
+  it('fills an empty account name, even when the guest has no other data', () => {
+    const guest = guestNamed('Евгений');
+    expect(hasGuestData(guest)).toBe(false);
+    const { db } = createTestDb();
+    const { repos } = createTestContext(db, USER);
+    repos.profiles.getOrCreate(); // a screen read it before the pull
+    expect(adoptGuestName(guest, repos)).toBe(true);
+    expect(repos.profiles.getOrCreate().displayName).toBe('Евгений');
+    // and it is queued for the server
+    expect(pendingCount(db)).toBeGreaterThan(0);
+  });
+
+  it('never replaces a name the account already has', () => {
+    const guest = guestNamed('Гость');
+    const { db } = createTestDb();
+    const { repos } = createTestContext(db, USER);
+    repos.profiles.update({ displayName: 'Евгений' });
+    expect(adoptGuestName(guest, repos)).toBe(false);
+    expect(repos.profiles.getOrCreate().displayName).toBe('Евгений');
+  });
+
+  it('does nothing when the guest left the name empty', () => {
+    const guest = guestNamed('   ');
+    const { db } = createTestDb();
+    const { repos } = createTestContext(db, USER);
+    expect(adoptGuestName(guest, repos)).toBe(false);
+    expect(repos.profiles.getOrCreate().displayName).toBe('');
   });
 });
