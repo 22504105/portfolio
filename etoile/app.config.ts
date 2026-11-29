@@ -63,6 +63,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         microphonePermission: false,
       },
     ],
+    [
+      // Local reminders (SPEC §16). The small icon must be a white silhouette on transparency.
+      'expo-notifications',
+      { icon: './assets/images/android-icon-monochrome.png', color: '#9A5560' },
+    ],
+    [
+      // App / journal / finance lock (SPEC §17). Biometrics or the device PIN.
+      'expo-local-authentication',
+      {
+        faceIDPermission: 'ÉTOILE uses Face ID to unlock the app, your journal and your finances.',
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

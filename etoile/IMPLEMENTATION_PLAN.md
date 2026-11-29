@@ -102,7 +102,11 @@ One phase at a time; each phase ends with a report and a stop for review.
 
 ## Phase 7 — Notifications, lock, search, polish
 
-- [ ] Local notifications, app/journal/finance lock, FTS5 search, full en/ru, a11y and performance
+- [x] Local notifications (planner, channels, quiet hours, privacy, reconcile, budget alerts)
+- [x] App / journal / finance lock with re-lock timeout
+- [x] Settings screens, dashboard show/hide/reorder, pinned time zone (clock times and "today" too)
+- [x] Global search: FTS5 for notes and journal, type filter, locks respected (D-043)
+- [ ] Full en/ru pass, accessibility pass, performance pass
 
 ## Phase 8 — QA and release APK
 

@@ -11,6 +11,7 @@ import { usePreferences } from '@/db/hooks';
 import { useCategories } from '@/db/live';
 import { localDay } from '@/domain/dates';
 import { hasWeekday, toggleWeekday, weekdayOrder } from '@/domain/weekdays';
+import { ReminderTimeField } from '@/features/notifications/ReminderField';
 import { FormRow, FormShell } from '@/features/quick-create/FormShell';
 import { weekdayName } from '@/features/calendar/dateFormat';
 import { t } from '@/i18n';
@@ -29,8 +30,7 @@ const weekdayLetter = (day: number, style: 'narrow' | 'long') => weekdayName(day
 
 /**
  * Quick-create habit (SPEC §13.2, approved design 20-create-habit): name, icon, colour, category,
- * tracking type with target, frequency, start date. The reminder row stays hidden until
- * notifications work (Phase 7, SPEC §16).
+ * tracking type with target, frequency, start date and an optional daily reminder (SPEC §16).
  */
 export function HabitForm({ params = {}, habit }: { params?: { name?: string }; habit?: Habit }) {
   'use no memo'; // react-hook-form keeps mutable state; opt out of the React Compiler here.
@@ -322,6 +322,17 @@ export function HabitForm({ params = {}, habit }: { params?: { name?: string }; 
             value={fromDay(field.value)}
             onChange={(d) => field.onChange(localDay(d))}
             testID="habit-start-date"
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="reminderTime"
+        render={({ field }) => (
+          <ReminderTimeField
+            value={field.value}
+            onChange={field.onChange}
+            testID="habit-reminder"
           />
         )}
       />

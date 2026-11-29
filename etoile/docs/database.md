@@ -70,7 +70,10 @@ live queries.
 
 `sync_outbox` (ordered mutations), `sync_state` (per-table `last_pulled_at`), `sync_conflicts`,
 `scheduled_notifications` (record → notification ids), `app_meta` (schema version, flags),
-FTS5 virtual tables for note and journal text (Phase 7).
+`notes_fts` and `journal_fts` (FTS5, migration 0002, raw SQL outside the Drizzle schema): title +
+body of live rows, kept current by insert / update / delete triggers on `notes` and
+`journal_entries` (a soft delete removes the row from the index, a restore puts it back). Not
+synced and not in backups — they are derived from the rows. See D-043.
 
 ## Indexes
 

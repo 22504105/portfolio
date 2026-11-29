@@ -5,9 +5,13 @@
  */
 import { Image, ScrollView, Text, View } from 'react-native';
 
-type Chainable = { duration: (ms: number) => Chainable; delay: (ms: number) => Chainable };
+type Chainable = {
+  duration: (ms: number) => Chainable;
+  delay: (ms: number) => Chainable;
+  reduceMotion: (mode: string) => Chainable;
+};
 const chainable = (): Chainable => {
-  const self: Chainable = { duration: () => self, delay: () => self };
+  const self: Chainable = { duration: () => self, delay: () => self, reduceMotion: () => self };
   return self;
 };
 

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t as translate } from '@/i18n';
@@ -20,6 +20,9 @@ export type ToastOptions = {
   message: string;
   /** Shows an "Undo" action; called if the user taps it before the toast hides. */
   onUndo?: () => void;
+  /** Any other single action ("Open settings"); ignored when `onUndo` is set. */
+  actionLabel?: string;
+  onAction?: () => void;
   durationMs?: number;
 };
 
@@ -83,26 +86,27 @@ export function ToastView({
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(theme.motion.base)}
-      exiting={FadeOutDown.duration(theme.motion.fast)}
+      entering={FadeInDown.duration(theme.motion.base).reduceMotion(ReduceMotion.System)}
+      exiting={FadeOutDown.duration(theme.motion.fast).reduceMotion(ReduceMotion.System)}
       style={[styles.wrap, { bottom: insets.bottom + bottomOffset + theme.spacing.md }]}
       pointerEvents="box-none">
       <View style={styles.toast} accessibilityLiveRegion="polite" testID="toast">
         <Text variant="label" style={styles.message} numberOfLines={2}>
           {toast.message}
         </Text>
-        {toast.onUndo ? (
+        {toast.onUndo || (toast.onAction && toast.actionLabel) ? (
           <Pressable
             onPress={() => {
-              toast.onUndo?.();
+              if (toast.onUndo) toast.onUndo();
+              else toast.onAction?.();
               onHide();
             }}
             hitSlop={theme.spacing.sm}
             accessibilityRole="button"
-            accessibilityLabel={translate('common.undo')}
-            testID="toast-undo">
+            accessibilityLabel={toast.onUndo ? translate('common.undo') : toast.actionLabel}
+            testID={toast.onUndo ? 'toast-undo' : 'toast-action'}>
             <Text variant="label" style={styles.undo}>
-              {translate('common.undo')}
+              {toast.onUndo ? translate('common.undo') : toast.actionLabel}
             </Text>
           </Pressable>
         ) : null}

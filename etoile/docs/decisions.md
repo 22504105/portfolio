@@ -473,3 +473,25 @@ categories through the polyfill.
 - **Security test:** no Docker on the build machine, so `npm run test:rls` runs the real migration
   on embedded PostgreSQL with a Supabase shim and checks every table and the bucket (also in CI);
   `npm run test:rls:live` repeats the checks through the public API on the real project.
+
+## D-043 — Global search and the working time zone (2026-11-29)
+
+- **Search (SPEC §15):** note and journal text is indexed by SQLite FTS5 (`notes_fts`,
+  `journal_fts`, migration 0002, `unicode61 remove_diacritics 2` — case-insensitive in Cyrillic and
+  Latin). Triggers keep the index in step with inserts, edits, soft deletes and restores; sync's
+  upsert fires the update trigger, so pulled rows are indexed too. The FTS tables are local only
+  (not synced, not in backups — they are rebuilt from the rows).
+- Short fields (titles, names, descriptions, category names) are matched in JS with
+  `toLocaleLowerCase`, because SQLite `LIKE` / `lower()` fold only ASCII ("Эссе" must find
+  "эссе"). Volumes are personal (hundreds to a few thousand rows), so this stays fast.
+- Every word of the query must match (as a prefix in FTS). User input is quoted before it reaches
+  `MATCH`, so FTS syntax (`NEAR`, `OR`, `col:`) is plain text. At most 20 results per type.
+- **Locks:** while the journal or finance lock is on, journal / transactions are not queried at
+  all; the group shows "Unlock to search …" with no count (a count would leak). "Hide journal
+  previews" hides journal excerpts in results. Ideas have no screen of their own: a result opens
+  Studio → Ideas.
+- **Working time zone:** the zone pinned in Language & region now drives clock times
+  (`isoToHhmm`, `localToIso`) and the default of `localDay` ("today"), not only calendar day
+  bounds. Before, an event could be placed on the pinned zone's day but shown at the device's
+  clock time. The zone lives in `domain/dates.ts` (`setWorkingTimeZone`), set by
+  `config/timezone.ts`; null follows the device clock exactly as before.

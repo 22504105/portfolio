@@ -30,6 +30,7 @@ import { makeStyles, useTheme } from '@/theme';
 import { FinanceOverview } from '@/features/finance/FinanceOverview';
 
 import { ReviewView } from './ReviewView';
+import { SectionGate } from '@/features/lock/LockProvider';
 
 type Section = 'overview' | 'goals' | 'habits' | 'finance' | 'reviews';
 
@@ -57,7 +58,11 @@ export function ProgressScreen() {
       {section === 'overview' ? <Overview onOpenReviews={() => setSection('reviews')} /> : null}
       {section === 'goals' ? <Goals /> : null}
       {section === 'habits' ? <Habits /> : null}
-      {section === 'finance' ? <FinanceOverview /> : null}
+      {section === 'finance' ? (
+        <SectionGate section="finance">
+          <FinanceOverview />
+        </SectionGate>
+      ) : null}
       {section === 'reviews' ? <ReviewView /> : null}
     </Screen>
   );
