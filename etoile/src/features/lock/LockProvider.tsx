@@ -1,12 +1,5 @@
 import * as LocalAuthentication from 'expo-local-authentication';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  type ReactNode,
-} from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
 import { Button, Text } from '@/components/ui';
