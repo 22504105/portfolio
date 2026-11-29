@@ -106,7 +106,12 @@ One phase at a time; each phase ends with a report and a stop for review.
 - [x] App / journal / finance lock with re-lock timeout
 - [x] Settings screens, dashboard show/hide/reorder, pinned time zone (clock times and "today" too)
 - [x] Global search: FTS5 for notes and journal, type filter, locks respected (D-043)
-- [ ] Full en/ru pass, accessibility pass, performance pass
+- [x] Full en/ru pass (no hard-coded UI strings; ru differs from en except intentional values)
+- [x] Accessibility: screen reader labels, font scale 1.3 checked on a phone, reduce motion
+- [x] Performance: FlashList for transactions and search; cold start ~0.9 s to first frame on a
+      Samsung Note 10+ (release build)
+- [x] Exact alarms (D-044), battery optimisation warning (D-045)
+- [ ] App / journal / finance lock checked on a phone (needs the owner's fingerprint)
 
 ## Phase 8 — QA and release APK
 

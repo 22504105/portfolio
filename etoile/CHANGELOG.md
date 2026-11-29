@@ -2,6 +2,23 @@
 
 ## 0.1.0 — unreleased
 
+### Phase 7 — notifications, lock, search, polish
+
+- Reminders for events, timed tasks, project and goal deadlines, habits, morning planning, evening
+  reflection, the weekly review and budgets (80 % and 100 %), each with its own Android channel.
+  Quiet hours, hidden notification text, default times; reminders follow every change and are
+  checked again whenever the app opens. Exact to the minute.
+- When battery saving is on for ÉTOILE, Settings → Notifications warns that reminders may be late
+  and opens the system "Allow background work" prompt.
+- App lock and separate journal and finance locks (fingerprint or PIN), re-lock after a chosen time
+  in the background. Explained as access protection, not encryption.
+- Global search across tasks, events, notes, journal, ideas, projects, goals, habits and
+  transactions, with a type filter and highlighted matches; the journal and finance stay out of it
+  while locked.
+- Settings: appearance, Today sections (show, hide, reorder), language and region with a pinned
+  time zone, planning defaults, notifications, privacy, about.
+- Long transaction lists scroll smoothly; animations follow the system "remove animations" setting.
+
 ### Phase 6 — accounts and sync
 
 - Create an account, confirm your email, sign in, reset or change the password, log out (keep or
