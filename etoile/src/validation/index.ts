@@ -220,6 +220,8 @@ export const habitFormSchema = z
     weekdays: z.number().int().min(0).max(127),
     timesPerWeek: z.number().int().min(1).max(7),
     startDate: dayString,
+    /** Daily reminder time, or null (SPEC §13.2, §16). */
+    reminderTime: hhmm.nullable(),
   })
   .refine(
     (v) => v.trackingType === 'done' || (/^\d+$/.test(v.target.trim()) && Number(v.target) >= 1),

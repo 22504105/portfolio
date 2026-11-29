@@ -1,6 +1,7 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 
+import { setPinnedTimeZone } from '@/config/timezone';
 import { i18n, setLanguage } from '@/i18n';
 import { useUiStore } from '@/stores/ui';
 
@@ -19,6 +20,7 @@ export function PreferencesBridge({ children }: { children: ReactNode }) {
     if (!preferences) return;
     setThemePreference(preferences.theme as 'system' | 'light' | 'dark');
     setLanguage(preferences.language as 'en' | 'ru' | null);
+    setPinnedTimeZone(preferences.timezoneMode === 'fixed' ? preferences.fixedTimezone : null);
     SplashScreen.hideAsync().catch(() => {});
   }, [preferences, setThemePreference]);
 

@@ -16,6 +16,8 @@ import { AuthProvider, useAuth } from '@/account/AuthProvider';
 import { DatabaseProvider } from '@/db/DatabaseProvider';
 import { PreferencesBridge } from '@/db/PreferencesBridge';
 import { RecurringBridge } from '@/features/finance/RecurringBridge';
+import { LockProvider } from '@/features/lock/LockProvider';
+import { NotificationsBridge } from '@/features/notifications/NotificationsBridge';
 import { GuestDataBridge } from '@/sync/GuestDataBridge';
 import { SyncProvider } from '@/sync/SyncProvider';
 import { ToastProvider } from '@/components/ui';
@@ -50,29 +52,31 @@ function ThemedApp() {
     <NavigationThemeProvider value={navigationTheme}>
       <ToastProvider bottomOffset={72}>
         <SyncProvider>
-          <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: theme.colors.bg },
-            }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen
-              name="onboarding"
-              options={{ gestureEnabled: false, animation: 'fade' }}
-            />
-            <Stack.Screen name="profile" />
-            <Stack.Screen name="search" />
-            <Stack.Screen name="create/[kind]" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="task/[id]/edit" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="event/[id]/edit" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="project/[id]/edit" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="goal/[id]/edit" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="habit/[id]/edit" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="transaction/[id]" options={{ presentation: 'modal' }} />
-          </Stack>
-          <QuickCreateSheet />
-          <GuestDataBridge />
+          <LockProvider>
+            <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: theme.colors.bg },
+              }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen
+                name="onboarding"
+                options={{ gestureEnabled: false, animation: 'fade' }}
+              />
+              <Stack.Screen name="profile" />
+              <Stack.Screen name="search" />
+              <Stack.Screen name="create/[kind]" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="task/[id]/edit" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="event/[id]/edit" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="project/[id]/edit" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="goal/[id]/edit" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="habit/[id]/edit" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="transaction/[id]" options={{ presentation: 'modal' }} />
+            </Stack>
+            <QuickCreateSheet />
+            <GuestDataBridge />
+          </LockProvider>
         </SyncProvider>
       </ToastProvider>
     </NavigationThemeProvider>
@@ -88,6 +92,7 @@ function AccountDatabase() {
       key={user?.id ?? 'guest'}
       owner={user ? { kind: 'user', userId: user.id } : { kind: 'guest' }}>
       <RecurringBridge />
+      <NotificationsBridge />
       <PreferencesBridge>
         <ThemedApp />
       </PreferencesBridge>

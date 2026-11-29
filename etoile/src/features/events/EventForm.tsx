@@ -12,6 +12,7 @@ import { useCategories } from '@/db/live';
 import type { EditScope, EventRow } from '@/db/repositories';
 import { localDay } from '@/domain/dates';
 import { formatClock } from '@/domain/time';
+import { ReminderSelect } from '@/features/notifications/ReminderField';
 import { FormRow, FormShell } from '@/features/quick-create/FormShell';
 import { RecurrencePicker } from '@/features/recurrence/RecurrencePicker';
 import { currentLocale, t } from '@/i18n';
@@ -58,6 +59,14 @@ export function EventForm(props: EventFormProps) {
   const weekStart = preferences?.weekStart ?? 1;
   const [scopeOpen, setScopeOpen] = useState(false);
   const [pending, setPending] = useState<EventFormValues | null>(null);
+  // One reminder per event (series); new events start with the default reminder (SPEC §16, §18).
+  const [reminder, setReminder] = useState<number | null>(() =>
+    props.mode === 'edit'
+      ? (repos.reminders.offsets('event', props.event.id)[0] ?? null)
+      : (preferences?.defaultReminders[0] ?? null),
+  );
+  const saveReminder = (eventId: string, allDayEvent: boolean) =>
+    repos.reminders.set('event', eventId, !allDayEvent && reminder !== null ? [reminder] : []);
 
   const { control, handleSubmit, setValue, formState, getValues } = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
@@ -96,6 +105,7 @@ export function EventForm(props: EventFormProps) {
       },
       scope,
     );
+    saveReminder(props.event.id, values.allDay);
     toast({ message: t('events.saved') });
     close();
   };
@@ -103,7 +113,8 @@ export function EventForm(props: EventFormProps) {
   const save = handleSubmit((values) => {
     try {
       if (props.mode === 'create') {
-        repos.events.create(eventFormToInput(values, timeZone));
+        const created = repos.events.create(eventFormToInput(values, timeZone));
+        saveReminder(created.id, values.allDay);
         toast({ message: t('events.created') });
         close();
         return;
@@ -218,6 +229,9 @@ export function EventForm(props: EventFormProps) {
         <Text variant="caption" color="error">
           {t('events.endBeforeStart')}
         </Text>
+      ) : null}
+      {!allDay ? (
+        <ReminderSelect value={reminder} onChange={setReminder} testID="event-reminder" />
       ) : null}
 
       {categories.length ? (

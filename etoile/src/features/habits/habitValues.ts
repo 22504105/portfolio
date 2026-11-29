@@ -15,6 +15,7 @@ export function defaultHabitForm(params: { name?: string }, today: Day): HabitFo
     weekdays: WORKDAYS_MASK,
     timesPerWeek: 3,
     startDate: today,
+    reminderTime: null,
   };
 }
 
@@ -31,6 +32,7 @@ export function habitToForm(habit: {
   weekdays: number | null;
   timesPerWeek: number | null;
   startDate: Day;
+  reminderTime: string | null;
 }): HabitFormValues {
   return {
     name: habit.name,
@@ -44,6 +46,7 @@ export function habitToForm(habit: {
     weekdays: habit.weekdays ?? WORKDAYS_MASK,
     timesPerWeek: habit.timesPerWeek ?? 3,
     startDate: habit.startDate,
+    reminderTime: habit.reminderTime,
   };
 }
 
@@ -64,7 +67,7 @@ export function habitFormToInput(values: HabitFormValues): HabitInput {
     frequencyType: values.frequencyType,
     weekdays: values.frequencyType === 'weekdays' ? values.weekdays : null,
     timesPerWeek: values.frequencyType === 'times_per_week' ? values.timesPerWeek : null,
-    reminderTime: null, // reminders are hidden until Phase 7 (SPEC §16)
+    reminderTime: values.reminderTime,
     startDate: values.startDate,
   };
 }

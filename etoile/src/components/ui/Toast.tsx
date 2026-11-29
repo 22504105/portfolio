@@ -20,6 +20,9 @@ export type ToastOptions = {
   message: string;
   /** Shows an "Undo" action; called if the user taps it before the toast hides. */
   onUndo?: () => void;
+  /** Any other single action ("Open settings"); ignored when `onUndo` is set. */
+  actionLabel?: string;
+  onAction?: () => void;
   durationMs?: number;
 };
 
@@ -91,18 +94,19 @@ export function ToastView({
         <Text variant="label" style={styles.message} numberOfLines={2}>
           {toast.message}
         </Text>
-        {toast.onUndo ? (
+        {toast.onUndo || (toast.onAction && toast.actionLabel) ? (
           <Pressable
             onPress={() => {
-              toast.onUndo?.();
+              if (toast.onUndo) toast.onUndo();
+              else toast.onAction?.();
               onHide();
             }}
             hitSlop={theme.spacing.sm}
             accessibilityRole="button"
-            accessibilityLabel={translate('common.undo')}
-            testID="toast-undo">
+            accessibilityLabel={toast.onUndo ? translate('common.undo') : toast.actionLabel}
+            testID={toast.onUndo ? 'toast-undo' : 'toast-action'}>
             <Text variant="label" style={styles.undo}>
-              {translate('common.undo')}
+              {toast.onUndo ? translate('common.undo') : toast.actionLabel}
             </Text>
           </Pressable>
         ) : null}

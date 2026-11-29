@@ -25,6 +25,7 @@ import { PRIORITIES } from '@/db/schema/planner';
 import { localDay } from '@/domain/dates';
 import { formatClock } from '@/domain/time';
 import { nextSortOrder } from '@/domain/today';
+import { ReminderSelect } from '@/features/notifications/ReminderField';
 import { FormRow, FormShell } from '@/features/quick-create/FormShell';
 import { currentLocale, t } from '@/i18n';
 import { makeStyles } from '@/theme';
@@ -69,6 +70,12 @@ export function TaskForm({
   const categories = useCategories('task') ?? [];
   const projects = useRepoQuery(['projects'], (r) => r.projects.list(), []);
   const [more, setMore] = useState(!!params.projectId);
+  // Reminders need a time (SPEC §16); new timed tasks start with the default reminder.
+  const [reminder, setReminder] = useState<number | null>(() =>
+    task
+      ? (repos.reminders.offsets('task', task.id)[0] ?? null)
+      : (preferences?.defaultReminders[0] ?? null),
+  );
   const timeFormat = (preferences?.timeFormat ?? '24h') as '24h' | '12h';
 
   const { control, handleSubmit, setValue, formState } = useForm<TaskFormValues>({
@@ -96,12 +103,14 @@ export function TaskForm({
             ? task.sortOrder
             : nextSortOrder(day ? repos.tasks.listForDay(day) : repos.tasks.listInbox());
         repos.tasks.update(task.id, taskFormToInput(values, today, sortOrder));
+        repos.reminders.set('task', task.id, values.time && reminder !== null ? [reminder] : []);
         toast({ message: t('tasks.saved') });
         if (router.canGoBack()) router.back();
         return;
       }
       const siblings = day ? repos.tasks.listForDay(day) : repos.tasks.listInbox();
-      repos.tasks.create(taskFormToInput(values, today, nextSortOrder(siblings)));
+      const created = repos.tasks.create(taskFormToInput(values, today, nextSortOrder(siblings)));
+      if (values.time && reminder !== null) repos.reminders.set('task', created.id, [reminder]);
     } catch (error) {
       console.error('[task] save failed', error);
       toast({ message: t('forms.saveError') });
@@ -207,6 +216,9 @@ export function TaskForm({
             </Text>
           ) : null}
         </View>
+      ) : null}
+      {time ? (
+        <ReminderSelect value={reminder} onChange={setReminder} testID="task-reminder" />
       ) : null}
 
       <Controller

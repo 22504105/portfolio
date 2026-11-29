@@ -159,3 +159,23 @@ describe('backups across the schema change', () => {
     });
   });
 });
+
+describe('reminders and notification settings (Phase 7)', () => {
+  it('set replaces offsets with tombstones; settings fall back to defaults', () => {
+    const { repos } = setup();
+    const t = repos.tasks.create({ title: 'Essay' });
+    repos.reminders.set('task', t.id, [10, 0, 10]);
+    expect(repos.reminders.offsets('task', t.id)).toEqual([0, 10]);
+    repos.reminders.set('task', t.id, [30]);
+    expect(repos.reminders.offsets('task', t.id)).toEqual([30]);
+    repos.reminders.set('task', t.id, [0, 30]);
+    expect(repos.reminders.offsets('task', t.id)).toEqual([0, 30]);
+    expect(repos.reminders.byEntity('task', [t.id]).get(t.id)?.sort()).toEqual([0, 30]);
+
+    expect(repos.notificationSettings.all().planning).toEqual({ enabled: false, time: '08:00' });
+    repos.notificationSettings.set('planning', { enabled: true, time: '07:30' });
+    repos.notificationSettings.set('planning', { time: '07:45' });
+    expect(repos.notificationSettings.all().planning).toEqual({ enabled: true, time: '07:45' });
+    expect(() => repos.notificationSettings.set('planning', { time: '25:00' })).toThrow();
+  });
+});

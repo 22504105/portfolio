@@ -10,9 +10,9 @@ export const APP_ENV = process.env.EXPO_PUBLIC_APP_ENV ?? 'production';
 export const isDevEnv: boolean = __DEV__ || APP_ENV === 'development';
 
 /**
- * Feature flags (SPEC §16). `notifications` stays off until Phase 7: while it is off, no form shows
- * a reminder option, because nothing would fire.
+ * Feature flags (SPEC §16). `notifications` is on since Phase 7: reminder fields are shown in the
+ * forms because reminders now fire.
  */
 export const features = {
-  notifications: false,
+  notifications: true,
 } as const;

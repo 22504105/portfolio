@@ -20,6 +20,7 @@ import {
 } from '@/domain/reviews';
 import { formatDay, longDate } from '@/features/calendar/dateFormat';
 import { useMoney } from '@/features/finance/shared';
+import { SectionGate } from '@/features/lock/LockProvider';
 import { MOODS } from '@/features/journal/JournalEntryScreen';
 import { t } from '@/i18n';
 import { makeStyles } from '@/theme';
@@ -245,22 +246,24 @@ export function ReviewView() {
 
       <View style={styles.section}>
         <SectionHeader title={t('progress.money')} />
-        {data.money.length ? (
-          data.money.map((m) => (
-            <Row
-              key={m.currency}
-              label={t('progress.moneyLine', {
-                income: format(m.income, m.currency),
-                expense: format(m.expense, m.currency),
-              })}
-              value={format(m.net, m.currency, { sign: 'always' })}
-            />
-          ))
-        ) : (
-          <Text variant="label" color="textSecondary">
-            {t('progress.noMoney')}
-          </Text>
-        )}
+        <SectionGate section="finance">
+          {data.money.length ? (
+            data.money.map((m) => (
+              <Row
+                key={m.currency}
+                label={t('progress.moneyLine', {
+                  income: format(m.income, m.currency),
+                  expense: format(m.expense, m.currency),
+                })}
+                value={format(m.net, m.currency, { sign: 'always' })}
+              />
+            ))
+          ) : (
+            <Text variant="label" color="textSecondary">
+              {t('progress.noMoney')}
+            </Text>
+          )}
+        </SectionGate>
       </View>
     </View>
   );

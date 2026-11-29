@@ -25,7 +25,9 @@ import {
   UpcomingSection,
 } from './sections';
 import { useToday } from './useToday';
+import { resolveLayout } from '@/domain/dashboard';
 import { GlanceSection } from '@/features/finance/GlanceSection';
+import { SectionGate } from '@/features/lock/LockProvider';
 
 /**
  * Today (SPEC §10): a magazine page for the day on real local data — schedule, tasks, habits (long
@@ -99,38 +101,65 @@ export function TodayScreen() {
         </View>
       ) : (
         <>
-          <ScheduleSection
-            tasks={data.schedule}
-            events={today.events}
-            allDay={today.allDayEvents}
-            timeFormat={today.preferences.timeFormat as '24h' | '12h'}
-            onToggle={today.setTaskDone}
-            categoryName={today.categoryName}
-          />
-          <TasksSection
-            tasks={data.tasks}
-            inboxCount={today.inboxCount}
-            onToggle={today.setTaskDone}
-            categoryName={today.categoryName}
-          />
-          <HabitsSection
-            habits={data.dueHabits}
-            hasAnyHabit={data.dueHabits.length > 0 || today.hasAnyHabit}
-            onToggle={today.toggleHabit}
-            onLog={(item) => setLogging({ habit: item.habit, initial: item.log?.quantity ?? 0 })}
-          />
-          {today.deadlines.length ? (
-            <UpcomingSection deadlines={today.deadlines} day={today.day} />
-          ) : (
-            <View style={styles.section} testID="today-upcoming">
-              <SectionHeader title={t('today.upcoming')} />
-              <Text variant="label" color="textSecondary">
-                {t('today.noDeadlines')}
-              </Text>
-            </View>
-          )}
-          <QuickNoteSection />
-          <GlanceSection />
+          {resolveLayout(today.preferences.dashboardLayout)
+            .filter((item) => !item.hidden)
+            .map((item) => {
+              switch (item.section) {
+                case 'schedule':
+                  return (
+                    <ScheduleSection
+                      key="schedule"
+                      tasks={data.schedule}
+                      events={today.events}
+                      allDay={today.allDayEvents}
+                      timeFormat={today.preferences!.timeFormat as '24h' | '12h'}
+                      onToggle={today.setTaskDone}
+                      categoryName={today.categoryName}
+                    />
+                  );
+                case 'tasks':
+                  return (
+                    <TasksSection
+                      key="tasks"
+                      tasks={data.tasks}
+                      inboxCount={today.inboxCount}
+                      onToggle={today.setTaskDone}
+                      categoryName={today.categoryName}
+                    />
+                  );
+                case 'habits':
+                  return (
+                    <HabitsSection
+                      key="habits"
+                      habits={data.dueHabits}
+                      hasAnyHabit={data.dueHabits.length > 0 || today.hasAnyHabit}
+                      onToggle={today.toggleHabit}
+                      onLog={(entry) =>
+                        setLogging({ habit: entry.habit, initial: entry.log?.quantity ?? 0 })
+                      }
+                    />
+                  );
+                case 'upcoming':
+                  return today.deadlines.length ? (
+                    <UpcomingSection key="upcoming" deadlines={today.deadlines} day={today.day} />
+                  ) : (
+                    <View key="upcoming" style={styles.section} testID="today-upcoming">
+                      <SectionHeader title={t('today.upcoming')} />
+                      <Text variant="label" color="textSecondary">
+                        {t('today.noDeadlines')}
+                      </Text>
+                    </View>
+                  );
+                case 'quickNote':
+                  return <QuickNoteSection key="quickNote" />;
+                case 'glance':
+                  return (
+                    <SectionGate key="glance" section="finance">
+                      <GlanceSection />
+                    </SectionGate>
+                  );
+              }
+            })}
         </>
       )}
 

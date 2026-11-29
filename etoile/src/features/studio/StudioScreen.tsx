@@ -32,6 +32,7 @@ import { MOODS } from '@/features/journal/JournalEntryScreen';
 import { t } from '@/i18n';
 import { useStudioStore, type StudioSection } from '@/stores/studio';
 import { makeStyles, useTheme } from '@/theme';
+import { SectionGate } from '@/features/lock/LockProvider';
 
 const DARK_FILLS = new Set(['rosewood', 'primary', 'text']);
 
@@ -62,7 +63,11 @@ export function StudioScreen() {
         {section === 'overview' ? <Overview /> : null}
         {section === 'projects' ? <Projects /> : null}
         {section === 'notes' ? <Notes /> : null}
-        {section === 'journal' ? <Journal /> : null}
+        {section === 'journal' ? (
+          <SectionGate section="journal">
+            <Journal />
+          </SectionGate>
+        ) : null}
         {section === 'ideas' ? <Ideas /> : null}
       </View>
     </Screen>
@@ -206,7 +211,9 @@ function Overview() {
       {data.entry ? (
         <View style={styles.section}>
           <SectionHeader title={t('studio.journal')} />
-          <EntryRow entry={data.entry} hidePreview={!!preferences?.hideJournalPreviews} />
+          <SectionGate section="journal">
+            <EntryRow entry={data.entry} hidePreview={!!preferences?.hideJournalPreviews} />
+          </SectionGate>
         </View>
       ) : null}
     </View>
