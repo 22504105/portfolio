@@ -115,7 +115,13 @@ One phase at a time; each phase ends with a report and a stop for review.
 
 ## Phase 8 — QA and release APK
 
-- [ ] Full QA checklist, icon and splash, preview APK, install/update guide, CHANGELOG
+- [x] Full automated run (tsc, eslint, prettier, jest 378, RLS 270) — no failures
+- [x] Manual QA checklist (`docs/testing.md`) with the results of the phone check
+- [x] App icon from design 33 (variant A), adaptive + themed; splash wordmark kept
+- [x] Version 1.0.0; install / update guide and known limitations (`docs/deployment.md`)
+- [x] Own release key created outside the repo, wired into local builds (D-046)
+- [ ] Key uploaded to EAS and copied offline (owner)
+- [ ] Preview APK built with EAS (owner runs it — uses the build quota)
 
 ## Phase 9 — iPhone
 

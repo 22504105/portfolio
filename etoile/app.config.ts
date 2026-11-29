@@ -17,7 +17,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: appEnv === 'development' ? 'ÉTOILE Dev' : 'ÉTOILE',
   slug: 'etoile',
   scheme: 'etoile',
-  version: '0.1.0',
+  version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   userInterfaceStyle: 'automatic',
@@ -48,6 +48,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
   },
   plugins: [
+    // Local release builds signed with the ÉTOILE key from user Gradle properties (D-046).
+    './plugins/withReleaseSigning',
     'expo-router',
     'expo-font',
     [
