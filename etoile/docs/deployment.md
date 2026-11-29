@@ -36,87 +36,79 @@ npx eas-cli build --profile development --platform android
 npx eas-cli build --profile preview --platform android
 ```
 
-- The first build asks **"Generate a new Android Keystore?"** → **Yes**. EAS stores it.
+- Upload the ÉTOILE key to EAS first (§4). If a build ever asks **"Generate a new Android
+  Keystore?"**, answer **No** — a second key would make the APKs incompatible.
 - `versionCode` is managed by EAS (`appVersionSource: remote`); `preview` increments it on every
   build, so each new APK installs over the previous one. `version` (shown in Profile → About) comes
   from `app.config.ts` — raise it for releases (`0.1.0` → `0.2.0`).
 - When the build finishes you get a download link and a QR code; the APK also stays listed on
   expo.dev under the project's builds.
 
-## 3. Local release build (fallback)
+## 3. Local release build
 
-Use only if EAS is unavailable. It must be signed with **the same keystore EAS uses** (§4),
-otherwise the APK will not install over an existing ÉTOILE and the user would have to uninstall —
-losing local data.
+Works without EAS and without the build quota. Every release APK — local or EAS — is signed with
+**the ÉTOILE release key** (D-046), so they all install over each other.
 
-1. Download the keystore from EAS (§4) and keep it **outside the repository**, e.g.
-   `E:\Secure\etoile\etoile-upload.jks`.
-2. Put the signing values in your user Gradle properties, never in the repo —
-   `E:\.gradle\gradle.properties` if `GRADLE_USER_HOME=E:\.gradle`, otherwise
-   `%USERPROFILE%\.gradle\gradle.properties`:
+1. The key lives **outside the repository**: `E:\Secure\etoile\etoile-release.jks` (alias
+   `etoile`), passwords in `E:\Secure\etoile\etoile-release-credentials.txt`.
+2. The signing values are in the user Gradle properties, never in the repo —
+   `E:\gradle-home\gradle.properties` (with `GRADLE_USER_HOME=E:\gradle-home`):
 
    ```properties
-   ETOILE_STORE_FILE=E:/Secure/etoile/etoile-upload.jks
+   ETOILE_STORE_FILE=E:/Secure/etoile/etoile-release.jks
    ETOILE_STORE_PASSWORD=...
-   ETOILE_KEY_ALIAS=...
+   ETOILE_KEY_ALIAS=etoile
    ETOILE_KEY_PASSWORD=...
    ```
 
-3. Generate the native project and point it at CMake 3.31.6 (see `setup.md` §5):
+3. Generate the native project and point it at CMake 3.31.6 (see `setup.md` §5). The config plugin
+   `plugins/withReleaseSigning.js` adds the release signing config to `android/app/build.gradle` on
+   every prebuild — nothing to edit by hand:
 
    ```powershell
-   $env:EXPO_PUBLIC_APP_ENV = "production"     # no dev tools, no demo data in the bundle
+   $env:EXPO_PUBLIC_APP_ENV = "production"     # the everyday app: no dev tools, no demo data
    npx expo prebuild -p android --clean
    Set-Content android\local.properties "cmake.dir=E\:\\AndroidSdk\\cmake\\3.31.6" -Encoding ascii
    ```
 
-4. In `android\app\build.gradle`, add a release signing config that reads those properties and use
-   it for `release` (the generated file signs release with the debug key by default):
-
-   ```groovy
-   signingConfigs {
-       release {
-           storeFile file(ETOILE_STORE_FILE)
-           storePassword ETOILE_STORE_PASSWORD
-           keyAlias ETOILE_KEY_ALIAS
-           keyPassword ETOILE_KEY_PASSWORD
-       }
-   }
-   buildTypes {
-       release {
-           signingConfig signingConfigs.release
-           // keep the generated minify / shrink settings
-       }
-   }
-   ```
-
-5. Raise `versionCode` above the last installed APK (`android\app\build.gradle`,
-   `defaultConfig.versionCode`; EAS shows the current value with
+4. Raise `versionCode` above the installed APK when needed (`android\app\build.gradle`,
+   `defaultConfig.versionCode`; EAS shows its current value with
    `npx eas-cli build:version:get -p android`).
-6. Build:
+5. Build (arm64 phones; drop the architecture flag for a universal APK):
 
    ```powershell
    cd android
-   $env:GRADLE_USER_HOME = "E:\.gradle"
-   .\gradlew.bat assembleRelease
+   $env:GRADLE_USER_HOME = "E:\gradle-home"
+   .\gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a
    # APK: android\app\build\outputs\apk\release\app-release.apk
    ```
 
-The `android/` folder is generated and git-ignored; steps 3–5 repeat after every `prebuild --clean`.
+Without `ETOILE_STORE_FILE` the build warns and signs with the debug key — such an APK cannot
+update an installed ÉTOILE; do not hand it out.
 
-## 4. Signing key backup — do this after the first EAS build
+Check the signature of any APK before installing it:
 
-The keystore is the app's identity. **Losing it means no update can ever install over the current
-app**; the only way forward would be uninstalling, which deletes all local data on the phone.
+```powershell
+& "E:\AndroidSdk\build-tools\<version>\apksigner.bat" verify --print-certs app-release.apk
+# SHA-256 must be F5:40:72:C7:44:66:13:2C:05:D6:C4:D1:01:5C:B4:84:9C:33:43:AB:88:F2:1E:33:6D:56:EB:5E:C1:B4:E5:CD
+```
+
+## 4. The key in EAS and its backup
+
+Upload the same key to EAS **before the first preview build**, so EAS does not generate its own:
 
 ```powershell
 npx eas-cli credentials -p android
-# → production / preview profile → Keystore → "Download existing keystore"
+# → preview → Keystore: Manage everything needed to build your project
+# → Set up a new keystore → "I want to upload my own file"
+# → path E:\Secure\etoile\etoile-release.jks, alias etoile, passwords from the credentials file
 ```
 
-EAS saves a `.jks` file and shows the alias and passwords. Store the file **and** the passwords
-offline in two places (e.g. an encrypted USB stick and a password manager). Never commit them, never
-put them in `EXPO_PUBLIC_*` variables or `.env` files of the app.
+The keystore is the app's identity. **Losing it means no update can ever install over the current
+app**; the only way forward would be uninstalling, which deletes all local data on the phone. Copy
+`E:\Secure\etoile\` (the `.jks` and the credentials file) **offline to two places** — e.g. an
+encrypted USB stick and a password manager. Never commit them, never put them in `EXPO_PUBLIC_*`
+variables or the app's `.env` files.
 
 ## 5. Installing the APK on the phone
 
@@ -156,13 +148,13 @@ The release command — **uses one build from the EAS monthly quota, run it your
 npx eas-cli build --profile preview --platform android
 ```
 
-Before the first preview build, decide the signing key (§8) — it can never change afterwards.
+Before the first preview build, upload the ÉTOILE key to EAS (§4).
 
 ## 8. Moving from the build that is on the phone now
 
 The phone currently has **"ÉTOILE Dev"**: a local release build of the development configuration,
-signed with the generated `android/app/debug.keystore`. Any APK signed with another key — the EAS
-keystore or a new release keystore — **cannot install over it**. The switch therefore needs one
+signed with the generated `android/app/debug.keystore`. APKs signed with the ÉTOILE release key
+**cannot install over it**. The switch therefore needs one
 uninstall, and uninstalling deletes the local database. Do it like this:
 
 1. Make sure the data is safe: Profile → Account shows **Synced** (everything is on the server),

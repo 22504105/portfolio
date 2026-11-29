@@ -48,6 +48,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
   },
   plugins: [
+    // Local release builds signed with the ÉTOILE key from user Gradle properties (D-046).
+    './plugins/withReleaseSigning',
     'expo-router',
     'expo-font',
     [
