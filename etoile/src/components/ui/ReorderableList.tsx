@@ -2,6 +2,7 @@ import { useCallback, type ReactNode } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  ReduceMotion,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -137,7 +138,7 @@ function Row({
     if (a < h && index > a && index <= h) y = -shift;
     if (a > h && index >= h && index < a) y = shift;
     return {
-      transform: [{ translateY: withTiming(y, { duration: theme.motion.fast }) }],
+      transform: [{ translateY: withTiming(y, { duration: theme.motion.fast, reduceMotion: ReduceMotion.System }) }],
       zIndex: 0,
       opacity: 1,
     };

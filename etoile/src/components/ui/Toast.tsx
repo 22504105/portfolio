@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t as translate } from '@/i18n';
@@ -86,8 +86,8 @@ export function ToastView({
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(theme.motion.base)}
-      exiting={FadeOutDown.duration(theme.motion.fast)}
+      entering={FadeInDown.duration(theme.motion.base).reduceMotion(ReduceMotion.System)}
+      exiting={FadeOutDown.duration(theme.motion.fast).reduceMotion(ReduceMotion.System)}
       style={[styles.wrap, { bottom: insets.bottom + bottomOffset + theme.spacing.md }]}
       pointerEvents="box-none">
       <View style={styles.toast} accessibilityLiveRegion="polite" testID="toast">

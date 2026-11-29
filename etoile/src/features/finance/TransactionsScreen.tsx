@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { FlashList } from '@shopify/flash-list';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { Screen } from '@/components/layout/Screen';
@@ -69,16 +70,24 @@ export function TransactionsScreen() {
     [key],
   );
 
-  const groups: { day: string; rows: typeof data.rows }[] = [];
-  for (const row of data.rows) {
-    const last = groups[groups.length - 1];
-    if (last && last.day === row.occurredOn) last.rows.push(row);
-    else groups.push({ day: row.occurredOn, rows: [row] });
-  }
-  const totals = totalsByCurrency(data.rows);
+  // One flat list (day headers + rows) for FlashList: up to 1000 rows stay cheap to scroll.
+  type Row = (typeof data.rows)[number];
+  const items = useMemo(() => {
+    const out: ({ kind: 'day'; day: string } | { kind: 'row'; row: Row })[] = [];
+    let day: string | null = null;
+    for (const row of data.rows) {
+      if (row.occurredOn !== day) {
+        day = row.occurredOn;
+        out.push({ kind: 'day', day });
+      }
+      out.push({ kind: 'row', row });
+    }
+    return out;
+  }, [data.rows]);
+  const totals = useMemo(() => totalsByCurrency(data.rows), [data.rows]);
 
-  return (
-    <Screen header={<TopBar title={t('finance.transactions')} />} testID="screen-transactions">
+  const header = (
+    <View style={styles.header}>
       <SearchField
         value={search}
         onChangeText={setSearch}
@@ -145,7 +154,7 @@ export function TransactionsScreen() {
         </View>
       ) : null}
 
-      {groups.length === 0 ? (
+      {items.length === 0 ? (
         <EmptyState
           title={t('finance.noTransactionsTitle')}
           body={
@@ -154,57 +163,76 @@ export function TransactionsScreen() {
               : t('finance.noTransactionsBody')
           }
         />
-      ) : (
-        groups.map((g) => (
-          <View key={g.day} style={styles.group}>
-            <Text variant="eyebrow" color="textSecondary">
-              {longDate(g.day)}
-            </Text>
-            {g.rows.map((x) => (
-              <TransactionRow key={x.id} transaction={x} categories={categories} showDate={false} />
-            ))}
-          </View>
-        ))
-      )}
-
-      {data.recurring.length ? (
-        <View style={styles.group}>
-          <SectionHeader title={t('finance.repeating')} />
-          {data.recurring.map((r) => {
-            const category = r.categoryId ? categories.get(r.categoryId) : undefined;
-            return (
-              <View key={r.id} style={styles.recurring}>
-                <View style={styles.flex}>
-                  <Text variant="bodyStrong" numberOfLines={1}>
-                    {r.description ||
-                      category?.name ||
-                      t(r.kind === 'income' ? 'finance.income' : 'finance.expense')}
-                  </Text>
-                  <Text variant="caption" color="textSecondary">
-                    {format(r.amountMinor, r.currency)} ·{' '}
-                    {t(
-                      `finance.rrule.${r.rrule.split(';')[0].replace('FREQ=', '').toLowerCase()}` as 'finance.rrule.monthly',
-                    )}
-                  </Text>
-                </View>
-                <Button
-                  label={t('finance.stopRepeating')}
-                  variant="quiet"
-                  onPress={() => {
-                    repos.recurring.stop(r.id);
-                    toast({ message: t('finance.repeatingStopped') });
-                  }}
-                />
-              </View>
-            );
-          })}
-        </View>
       ) : null}
+    </View>
+  );
+
+  const footer = data.recurring.length ? (
+    <View style={[styles.group, styles.footer]}>
+      <SectionHeader title={t('finance.repeating')} />
+      {data.recurring.map((r) => {
+        const category = r.categoryId ? categories.get(r.categoryId) : undefined;
+        return (
+          <View key={r.id} style={styles.recurring}>
+            <View style={styles.flex}>
+              <Text variant="bodyStrong" numberOfLines={1}>
+                {r.description ||
+                  category?.name ||
+                  t(r.kind === 'income' ? 'finance.income' : 'finance.expense')}
+              </Text>
+              <Text variant="caption" color="textSecondary">
+                {format(r.amountMinor, r.currency)} ·{' '}
+                {t(
+                  `finance.rrule.${r.rrule.split(';')[0].replace('FREQ=', '').toLowerCase()}` as 'finance.rrule.monthly',
+                )}
+              </Text>
+            </View>
+            <Button
+              label={t('finance.stopRepeating')}
+              variant="quiet"
+              onPress={() => {
+                repos.recurring.stop(r.id);
+                toast({ message: t('finance.repeatingStopped') });
+              }}
+            />
+          </View>
+        );
+      })}
+    </View>
+  ) : null;
+
+  return (
+    <Screen
+      header={<TopBar title={t('finance.transactions')} />}
+      scroll={false}
+      testID="screen-transactions">
+      <FlashList
+        data={items}
+        keyExtractor={(i) => (i.kind === 'day' ? `d-${i.day}` : i.row.id)}
+        getItemType={(i) => i.kind}
+        ListHeaderComponent={header}
+        ListFooterComponent={footer}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        renderItem={({ item }) =>
+          item.kind === 'day' ? (
+            <Text variant="eyebrow" color="textSecondary" style={styles.day}>
+              {longDate(item.day)}
+            </Text>
+          ) : (
+            <TransactionRow transaction={item.row} categories={categories} showDate={false} />
+          )
+        }
+        testID="transactions-list"
+      />
     </Screen>
   );
 }
 
 const useStyles = makeStyles((t) => ({
+  header: { gap: t.spacing.xl, paddingBottom: t.spacing.md },
+  footer: { paddingTop: t.spacing.xl, paddingBottom: t.spacing.xxxl },
+  day: { paddingTop: t.spacing.md, paddingBottom: t.spacing.xxs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.xs },
   totals: { gap: 2 },
   group: { gap: t.spacing.xxs },
