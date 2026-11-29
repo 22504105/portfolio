@@ -554,3 +554,17 @@ categories through the polyfill.
   time and syncs. After the first pull, the onboarding name fills the account when its name is
   empty (`adoptGuestName`; never replaces an existing name; not for "Keep separate"). Profile saves
   the name 0.6 s after typing stops, on blur / Done and when leaving the screen.
+
+## D-048 — App lock: one fingerprint is enough (2026-11-29)
+
+- **Bug (owner):** the automatic fingerprint prompt at start "did not work"; the user had to tap
+  Unlock and authenticate again. The system log showed the first fingerprint succeeding.
+- **Cause:** `PreferencesBridge` remounts the tree on a language change (`<Fragment key>`), which
+  also happens at start-up when the stored language replaces the default. The lock screen was
+  remounted while its prompt was open: the success went to the unmounted copy, and the new copy's
+  prompt was refused (Android allows one at a time). Separately, the prompt's own pause / resume
+  counted as leaving the app, so "re-lock immediately" locked again right after unlocking.
+- **Fix:** lock state (unlocked sections, the open prompt, the re-lock clock, "already prompted")
+  lives in `features/lock/lockSession.ts`, outside React and per account; a second unlock while a
+  prompt is open joins it; `createRelockClock` ignores the prompt's own pause. The Unlock button is
+  centred. Checked by the owner on the phone: one fingerprint opens the app.
