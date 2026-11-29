@@ -138,7 +138,14 @@ function Row({
     if (a < h && index > a && index <= h) y = -shift;
     if (a > h && index >= h && index < a) y = shift;
     return {
-      transform: [{ translateY: withTiming(y, { duration: theme.motion.fast, reduceMotion: ReduceMotion.System }) }],
+      transform: [
+        {
+          translateY: withTiming(y, {
+            duration: theme.motion.fast,
+            reduceMotion: ReduceMotion.System,
+          }),
+        },
+      ],
       zIndex: 0,
       opacity: 1,
     };

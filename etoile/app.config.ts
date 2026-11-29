@@ -71,7 +71,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       // App / journal / finance lock (SPEC §17). Biometrics or the device PIN.
       'expo-local-authentication',
-      { faceIDPermission: 'ÉTOILE uses Face ID to unlock the app, your journal and your finances.' },
+      {
+        faceIDPermission: 'ÉTOILE uses Face ID to unlock the app, your journal and your finances.',
+      },
     ],
   ],
   experiments: {

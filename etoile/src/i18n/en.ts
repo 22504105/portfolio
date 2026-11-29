@@ -771,7 +771,8 @@ export const en = {
     budgetDeleted: 'Budget deleted',
     deleteBudget: 'Delete budget {{name}}',
     monthlyLimit: 'Monthly limit',
-    budgetAlertsLater: 'At 80 % and 100 % of a budget you get a notification. Turn it off in Settings → Notifications.',
+    budgetAlertsLater:
+      'At 80 % and 100 % of a budget you get a notification. Turn it off in Settings → Notifications.',
     noSavingsTitle: 'No savings goals yet',
     noSavingsBody: 'Save towards something: add money or withdraw, and watch it grow.',
     newSavingsGoal: 'New savings goal',
