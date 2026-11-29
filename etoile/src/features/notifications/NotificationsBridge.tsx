@@ -8,6 +8,8 @@ import { deviceTimeZone } from '@/config/timezone';
 import { useDatabase } from '@/db/DatabaseProvider';
 import { usePreferences } from '@/db/hooks';
 import { i18n } from '@/i18n';
+import { useLockSession } from '@/features/lock/lockSession';
+import { askBackgroundWorkOnce } from '@/services/battery';
 import { ensureChannels, reconcileNotifications } from '@/services/notifications';
 
 /** Tables whose changes never affect reminders (avoid rescheduling on sync bookkeeping). */
@@ -42,7 +44,11 @@ export function NotificationsBridge() {
       if (!p || running.current || !alive) return;
       running.current = true;
       try {
-        await reconcileNotifications(db, repos, p, deviceTimeZone());
+        const r = await reconcileNotifications(db, repos, p, deviceTimeZone());
+        // Once per device: open the system "allow background work" prompt (D-049), after the
+        // fingerprint prompt if the app is locked.
+        const appLocked = !!p.appLock && !useLockSession.getState().unlocked.app;
+        await askBackgroundWorkOnce(db, r.planned, appLocked);
       } catch (error) {
         console.warn(
           '[notifications] reconcile failed',
@@ -62,6 +68,10 @@ export function NotificationsBridge() {
     const changes = addDatabaseChangeListener((e) => {
       if (!IGNORED.has(e.tableName)) schedule();
     });
+    // Unlocking the app may be the moment the background-work prompt was waiting for.
+    const unlockSub = useLockSession.subscribe((state, prev) => {
+      if (state.unlocked.app && !prev.unlocked.app) schedule(800);
+    });
     const tap = Notifications.addNotificationResponseReceivedListener((response) => {
       const route = response.notification.request.content.data?.route;
       if (typeof route === 'string' && route.startsWith('/')) router.push(route as never);
@@ -70,6 +80,7 @@ export function NotificationsBridge() {
       alive = false;
       app.remove();
       changes.remove();
+      unlockSub();
       tap.remove();
       if (timer.current) clearTimeout(timer.current);
     };

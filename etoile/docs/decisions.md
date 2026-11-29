@@ -568,3 +568,15 @@ categories through the polyfill.
   lives in `features/lock/lockSession.ts`, outside React and per account; a second unlock while a
   prompt is open joins it; `createRelockClock` ignores the prompt's own pause. The Unlock button is
   centred. Checked by the owner on the phone: one fingerprint opens the app.
+
+## D-049 — Ask for background work by itself, once (2026-11-29)
+
+- The owner asked for "allow background work" to switch on automatically. Android lets only the
+  user grant it (system prompt); no app can exempt itself silently.
+- So ÉTOILE opens the system prompt **by itself, once per device file**: after a reconciliation
+  that planned at least one reminder, when battery optimisation applies, and not behind the app's
+  own lock screen (it waits until the fingerprint unlock). "Deny" is respected: no second automatic
+  prompt; the warning with **Allow background work** stays in Settings → Notifications, and setting
+  a reminder shows a short hint with the same action (once per app run).
+- `shouldAskBackgroundWork` (domain, tested), `askBackgroundWorkOnce` (services/battery.ts, flag
+  `background_work_asked` in `app_meta`), called from `NotificationsBridge`.

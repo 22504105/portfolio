@@ -92,7 +92,7 @@ export async function reconcileNotifications(
   repos: Repositories,
   prefs: Preferences,
   timeZone: string,
-): Promise<{ scheduled: number; cancelled: number }> {
+): Promise<{ scheduled: number; cancelled: number; planned: number }> {
   const scheduled = db.select().from(scheduledNotifications).all();
   const granted = await permissionGranted();
   const plan = granted
@@ -131,7 +131,7 @@ export async function reconcileNotifications(
     }
   }
   if (granted) await sendBudgetAlerts(db, repos, prefs, timeZone);
-  return { scheduled: schedule.length, cancelled: cancel.length };
+  return { scheduled: schedule.length, cancelled: cancel.length, planned: plan.length };
 }
 
 /** Budget alerts at 80 % and 100 %, once per budget and month (SPEC §14.3). */

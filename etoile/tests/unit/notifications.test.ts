@@ -7,6 +7,7 @@ import {
   scheduleId,
   type Labels,
   type PlanInput,
+  shouldAskBackgroundWork,
 } from '@/domain/notifications';
 import { fromWall, toWall } from '@/domain/recurrence';
 
@@ -184,5 +185,18 @@ describe('reconciliation', () => {
     expect(scheduleId({ ...base, title: 'Essay v2' })).not.toBe(scheduleId(base));
     expect(scheduleId({ ...base, fireAt: 2000 })).not.toBe(scheduleId(base));
     expect(scheduleId({ ...base })).toBe(scheduleId(base));
+  });
+});
+
+describe('asking for background work by itself (D-049)', () => {
+  const base = { restricted: true, askedBefore: false, plannedReminders: 2, appLocked: false };
+  it('asks once when reminders exist and battery saving applies', () => {
+    expect(shouldAskBackgroundWork(base)).toBe(true);
+  });
+  it('never asks twice, without reminders, when allowed already or behind the lock screen', () => {
+    expect(shouldAskBackgroundWork({ ...base, askedBefore: true })).toBe(false);
+    expect(shouldAskBackgroundWork({ ...base, plannedReminders: 0 })).toBe(false);
+    expect(shouldAskBackgroundWork({ ...base, restricted: false })).toBe(false);
+    expect(shouldAskBackgroundWork({ ...base, appLocked: true })).toBe(false);
   });
 });

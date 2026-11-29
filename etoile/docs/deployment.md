@@ -118,10 +118,11 @@ variables or the app's `.env` files.
 3. **Play Protect** may warn that the app is unknown — expected for apps installed outside Google
    Play: choose "Install anyway" (the wording differs by phone).
 4. Open ÉTOILE. The first launch shows onboarding; everything is stored on the phone.
-5. **Reminders:** set the first reminder, allow notifications, then in Profile → Notifications tap
-   **Allow background work** if the "Reminders may be late" note is shown (or: Settings → Apps →
-   ÉTOILE → Battery → Unrestricted). On Samsung, Xiaomi and Huawei phones reminders are otherwise
-   delayed or lost while the app is in the background (D-045).
+5. **Reminders:** set the first reminder and allow notifications. ÉTOILE then opens the system
+   prompt "Let the app always run in the background?" by itself (once) — tap **Allow**. If it was
+   denied, Profile → Notifications → **Allow background work** opens it again (or: Settings → Apps
+   → ÉTOILE → Battery → Unrestricted). On Samsung, Xiaomi and Huawei phones reminders are otherwise
+   delayed or lost while the app is in the background (D-045, D-049).
 
 Installing via USB instead: `adb install -r path\to\app.apk` (`-r` keeps the data).
 
