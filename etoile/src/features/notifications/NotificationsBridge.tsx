@@ -7,6 +7,7 @@ import { AppState } from 'react-native';
 import { deviceTimeZone } from '@/config/timezone';
 import { useDatabase } from '@/db/DatabaseProvider';
 import { usePreferences } from '@/db/hooks';
+import { i18n } from '@/i18n';
 import { ensureChannels, reconcileNotifications } from '@/services/notifications';
 
 /** Tables whose changes never affect reminders (avoid rescheduling on sync bookkeeping). */
@@ -73,6 +74,15 @@ export function NotificationsBridge() {
       if (timer.current) clearTimeout(timer.current);
     };
   }, [db, repos]);
+
+  // Channel names are localized. This bridge sits outside PreferencesBridge (no remount on a
+  // language change), and at start-up the stored language arrives while channels are still being
+  // created — so rename them whenever the language changes.
+  useEffect(() => {
+    const rename = () => void ensureChannels().catch(() => {});
+    i18n.on('languageChanged', rename);
+    return () => i18n.off('languageChanged', rename);
+  }, []);
 
   // Preferences (quiet hours, privacy) also change the plan.
   useEffect(() => {

@@ -417,7 +417,8 @@ const useStyles = makeStyles((t) => ({
   markerBox: { width: t.iconSize.sm, alignItems: 'center', paddingTop: t.spacing.xs },
   rowText: { flex: 1, gap: t.spacing.xxs },
   mark: { backgroundColor: t.colors.blush, color: t.colors.text },
-  empty: { flex: 1, justifyContent: 'center', padding: t.spacing.xl, gap: t.spacing.sm },
+  // Upper part of the screen, not centred: the keyboard is usually open and would cover it.
+  empty: { paddingTop: t.spacing.xxxl, paddingHorizontal: t.spacing.xl, gap: t.spacing.sm },
   emptyTitle: { fontStyle: 'italic' },
   srOnly: { position: 'absolute', width: 1, height: 1, opacity: 0 },
 }));

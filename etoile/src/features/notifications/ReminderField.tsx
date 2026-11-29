@@ -5,7 +5,11 @@ import { Dialog, Select, Switch, TimeField, useToast } from '@/components/ui';
 import { features } from '@/config/env';
 import { REMINDER_OFFSETS } from '@/domain/notifications';
 import { t } from '@/i18n';
+import { batteryRestricted, requestUnrestricted } from '@/services/battery';
 import { permissionGranted, requestPermission } from '@/services/notifications';
+
+/** The battery hint is shown at most once per app run, so setting several reminders does not nag. */
+let batteryHintShown = false;
 
 /**
  * Asks for notification permission the first time the user sets a reminder (SPEC §16): a short
@@ -16,8 +20,23 @@ export function useReminderPermission() {
   const toast = useToast();
   const [explain, setExplain] = useState(false);
 
+  // Samsung and others freeze battery-optimised apps and their alarms (D-045): say so once.
+  const batteryHint = async () => {
+    if (batteryHintShown || !(await batteryRestricted())) return;
+    batteryHintShown = true;
+    toast({
+      message: t('notifications.batteryToast'),
+      actionLabel: t('notifications.batteryAction'),
+      onAction: () => void requestUnrestricted(),
+      durationMs: 8000,
+    });
+  };
+
   const ensure = async () => {
-    if (await permissionGranted()) return;
+    if (await permissionGranted()) {
+      await batteryHint();
+      return;
+    }
     setExplain(true);
   };
 
@@ -32,6 +51,7 @@ export function useReminderPermission() {
         onPress: async () => {
           setExplain(false);
           const ok = await requestPermission();
+          if (ok) await batteryHint();
           if (!ok) {
             toast({
               message: t('notifications.permissionDenied'),

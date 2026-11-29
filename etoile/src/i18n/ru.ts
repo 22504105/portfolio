@@ -973,6 +973,11 @@ export const ru = {
     budgetNear: '«{{name}}» почти у предела.',
     budgetOver: '«{{name}}» превышен.',
     generic: 'У вас напоминание',
+    batteryTitle: 'Напоминания могут опаздывать',
+    batteryBody:
+      'Для ÉTOILE включена экономия батареи. Телефоны Samsung, Xiaomi и Huawei тогда приостанавливают приложение в фоне, и напоминания приходят с опозданием или не приходят.',
+    batteryAction: 'Разрешить работу в фоне',
+    batteryToast: 'Экономия батареи может задерживать напоминания.',
     remindersAndAlerts: 'Напоминания и оповещения',
     categories: {
       events: 'События',

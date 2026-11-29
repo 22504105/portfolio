@@ -18,6 +18,7 @@ import { Linking, View } from 'react-native';
 import { Screen } from '@/components/layout/Screen';
 import { TopBar } from '@/components/layout/TopBar';
 import {
+  Button,
   Dialog,
   IconButton,
   ListRow,
@@ -46,6 +47,7 @@ import { weekdayName } from '@/features/calendar/dateFormat';
 import { useLock } from '@/features/lock/LockProvider';
 import { offsetLabel, useReminderPermission } from '@/features/notifications/ReminderField';
 import { t } from '@/i18n';
+import { requestUnrestricted, useBatteryRestricted } from '@/services/battery';
 import type { ThemePreference } from '@/stores/ui';
 import { makeStyles, useTheme } from '@/theme';
 
@@ -393,13 +395,29 @@ export function NotificationSettingsScreen() {
   const settings = useRepoQuery(['notification_settings'], (r) => r.notificationSettings.all(), []);
   const { ensure, dialog } = useReminderPermission();
   const [help, setHelp] = useState(false);
+  const batteryRestricted = useBatteryRestricted();
   if (!prefs) return null;
   const quietOn = !!prefs.quietHoursStart && !!prefs.quietHoursEnd;
+  const anyOn = NOTIFICATION_CATEGORIES.some((c) => settings[c].enabled);
   return (
     <Screen header={<TopBar title={t('screens.profile.eyebrow')} />} testID="screen-notifications">
       <Text variant="display" accessibilityRole="header">
         {t('settings.notifications')}
       </Text>
+      {batteryRestricted && anyOn ? (
+        <View style={styles.batteryWarning} testID="notify-battery-warning">
+          <Text variant="bodyStrong">{t('notifications.batteryTitle')}</Text>
+          <Text variant="label" color="textSecondary">
+            {t('notifications.batteryBody')}
+          </Text>
+          <Button
+            label={t('notifications.batteryAction')}
+            variant="secondary"
+            onPress={() => void requestUnrestricted()}
+            testID="notify-battery-allow"
+          />
+        </View>
+      ) : null}
       <SectionHeader title={t('notifications.remindersAndAlerts')} />
       {NOTIFICATION_CATEGORIES.map((c) => (
         <View key={c} style={styles.group}>
@@ -615,4 +633,11 @@ const useStyles = makeStyles((t) => ({
   group: { gap: t.spacing.xxs },
   row: { flexDirection: 'row', alignItems: 'center' },
   flex: { flex: 1 },
+  batteryWarning: {
+    gap: t.spacing.xs,
+    paddingVertical: t.spacing.md,
+    borderTopWidth: t.borderWidth.hairline,
+    borderBottomWidth: t.borderWidth.hairline,
+    borderColor: t.colors.primary,
+  },
 }));
