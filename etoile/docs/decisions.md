@@ -495,3 +495,15 @@ categories through the polyfill.
   bounds. Before, an event could be placed on the pinned zone's day but shown at the device's
   clock time. The zone lives in `domain/dates.ts` (`setWorkingTimeZone`), set by
   `config/timezone.ts`; null follows the device clock exactly as before.
+
+## D-044 — Exact alarms for reminders (2026-11-29)
+
+- expo-notifications schedules an exact alarm only when `AlarmManager.canScheduleExactAlarms()` is
+  true; otherwise Android 12+ fires reminders inexactly (minutes late, more in Doze). A planner's
+  "10 minutes before" must arrive on time, so the manifest asks for `USE_EXACT_ALARM` (Android 13+,
+  granted at install) and `SCHEDULE_EXACT_ALARM` (Android 12).
+- Google Play allows `USE_EXACT_ALARM` only for calendar / alarm apps (ÉTOILE would qualify); the
+  APK is sideloaded (SPEC: no Play Store), so the policy does not apply now. Revisit if Play ever
+  becomes a target.
+- Delivery is still best effort: battery optimisers can drop alarms (help text in Settings →
+  Notifications). Never promise delivery.

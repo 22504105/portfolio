@@ -37,6 +37,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Reminders at the minute (SPEC §16, D-044): without exact-alarm access Android 12+ fires them
+    // inexactly. USE_EXACT_ALARM (13+) is granted at install; Play restricts it to calendar / alarm
+    // apps, which does not apply to a sideloaded APK. SCHEDULE_EXACT_ALARM covers Android 12.
+    permissions: ['android.permission.USE_EXACT_ALARM', 'android.permission.SCHEDULE_EXACT_ALARM'],
   },
   plugins: [
     'expo-router',
