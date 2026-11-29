@@ -289,3 +289,17 @@ export function diffSchedule(
     schedule: [...byId.entries()].filter(([id]) => !have.has(id)).map(([, p]) => p),
   };
 }
+
+/**
+ * Whether to open the system "allow background work" prompt by itself (D-049): once per device,
+ * only when there is something to remind about, battery optimisation applies, and the app is not
+ * behind its own lock screen (the fingerprint prompt comes first).
+ */
+export function shouldAskBackgroundWork(input: {
+  restricted: boolean;
+  askedBefore: boolean;
+  plannedReminders: number;
+  appLocked: boolean;
+}): boolean {
+  return input.restricted && !input.askedBefore && input.plannedReminders > 0 && !input.appLocked;
+}

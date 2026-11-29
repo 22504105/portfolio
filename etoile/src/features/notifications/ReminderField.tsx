@@ -5,7 +5,8 @@ import { Dialog, Select, Switch, TimeField, useToast } from '@/components/ui';
 import { features } from '@/config/env';
 import { REMINDER_OFFSETS } from '@/domain/notifications';
 import { t } from '@/i18n';
-import { batteryRestricted, requestUnrestricted } from '@/services/battery';
+import { useDatabase } from '@/db/DatabaseProvider';
+import { backgroundWorkAsked, batteryRestricted, requestUnrestricted } from '@/services/battery';
 import { permissionGranted, requestPermission } from '@/services/notifications';
 
 /** The battery hint is shown at most once per app run, so setting several reminders does not nag. */
@@ -18,10 +19,14 @@ let batteryHintShown = false;
  */
 export function useReminderPermission() {
   const toast = useToast();
+  const { db } = useDatabase();
   const [explain, setExplain] = useState(false);
 
   // Samsung and others freeze battery-optimised apps and their alarms (D-045): say so once.
+  // The first time, the app opens the system prompt by itself after the reminder is saved
+  // (NotificationsBridge, D-049); afterwards a short hint with the same action.
   const batteryHint = async () => {
+    if (!backgroundWorkAsked(db)) return;
     if (batteryHintShown || !(await batteryRestricted())) return;
     batteryHintShown = true;
     toast({
