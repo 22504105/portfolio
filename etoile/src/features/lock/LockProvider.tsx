@@ -13,7 +13,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 
 import { Button, Text } from '@/components/ui';
 import { usePreferences } from '@/db/hooks';
-import { shouldRelock } from '@/domain/lock';
+import { createRelockClock } from '@/domain/lock';
 import { t } from '@/i18n';
 import { makeStyles } from '@/theme';
 
@@ -63,21 +63,30 @@ export function LockProvider({ children }: { children: ReactNode }) {
     journal: false,
     finance: false,
   });
-  const backgroundAt = useRef<number | null>(null);
+  const clock = useRef(createRelockClock());
+  const prompt = useRef<Promise<boolean> | null>(null);
   const timeout = prefs?.lockTimeout ?? 60;
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'background') backgroundAt.current = Date.now();
-      if (state === 'active') {
-        if (shouldRelock(backgroundAt.current, Date.now(), timeout)) {
-          setUnlocked({ app: false, journal: false, finance: false });
-        }
-        backgroundAt.current = null;
+      if (state === 'background') clock.current.onBackground(Date.now());
+      if (state === 'active' && clock.current.onActive(Date.now(), timeout)) {
+        setUnlocked({ app: false, journal: false, finance: false });
       }
     });
     return () => sub.remove();
   }, [timeout]);
+
+  // One system prompt at a time; its own pause / resume never counts as leaving the app.
+  const authenticateTracked = useCallback(() => {
+    if (prompt.current) return prompt.current;
+    clock.current.beginAuth();
+    prompt.current = authenticate().finally(() => {
+      clock.current.endAuth(Date.now());
+      prompt.current = null;
+    });
+    return prompt.current;
+  }, []);
 
   const enabled = useCallback(
     (section: Section) =>
@@ -89,20 +98,23 @@ export function LockProvider({ children }: { children: ReactNode }) {
     [prefs],
   );
 
-  const unlock = useCallback(async (section: Section) => {
-    const ok = await authenticate();
-    if (ok) setUnlocked((u) => ({ ...u, [section]: true }));
-    return ok;
-  }, []);
+  const unlock = useCallback(
+    async (section: Section) => {
+      const ok = await authenticateTracked();
+      if (ok) setUnlocked((u) => ({ ...u, [section]: true }));
+      return ok;
+    },
+    [authenticateTracked],
+  );
 
   const value = useMemo<LockValue>(
     () => ({
       isLocked: (section) => enabled(section) && !unlocked[section],
       unlock,
       available,
-      authenticate,
+      authenticate: authenticateTracked,
     }),
-    [enabled, unlocked, unlock],
+    [enabled, unlocked, unlock, authenticateTracked],
   );
 
   const appLocked = !!prefs?.appLock && !unlocked.app;
@@ -140,7 +152,12 @@ function AppLockScreen({ onUnlock }: { onUnlock: () => Promise<boolean> }) {
       <Text variant="body" color="textSecondary" align="center">
         {t('lock.appLocked')}
       </Text>
-      <Button label={t('lock.unlock')} onPress={() => void onUnlock()} testID="app-unlock" />
+      <Button
+        label={t('lock.unlock')}
+        onPress={() => void onUnlock()}
+        style={styles.centered}
+        testID="app-unlock"
+      />
     </View>
   );
 }
@@ -173,6 +190,7 @@ export function LockedSection({ section }: { section: 'journal' | 'finance' }) {
         label={t('lock.unlock')}
         variant="secondary"
         onPress={() => void lock.unlock(section)}
+        style={styles.centered}
         testID={`unlock-${section}`}
       />
     </View>
@@ -190,4 +208,5 @@ const useStyles = makeStyles((t) => ({
     elevation: 1000,
   },
   section: { alignItems: 'center', gap: t.spacing.sm, paddingVertical: t.spacing.xl },
+  centered: { alignSelf: 'center' },
 }));
