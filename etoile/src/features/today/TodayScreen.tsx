@@ -122,6 +122,7 @@ export function TodayScreen() {
                     <TasksSection
                       key="tasks"
                       tasks={data.tasks}
+                      scheduledCount={data.schedule.length}
                       inboxCount={today.inboxCount}
                       onToggle={today.setTaskDone}
                       categoryName={today.categoryName}

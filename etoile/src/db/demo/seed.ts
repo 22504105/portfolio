@@ -1,8 +1,11 @@
+import { deviceTimeZone } from '@/config/timezone';
 import type { Repositories } from '@/db/repositories';
 import { addDays, type Day } from '@/domain/dates';
 import { addMinutesIso, localToIso } from '@/domain/time';
 import { ensureFinanceCategories } from '@/features/finance/categories';
 import { completeOnboarding } from '@/features/onboarding/complete';
+
+import { seedShowcase } from './showcase';
 
 /**
  * Development-only demo data (SPEC §19.4). Written only into `etoile-demo.db`, never into a user's
@@ -19,11 +22,12 @@ export function seedDemoData(
   language: 'en' | 'ru' = 'en',
 ): boolean {
   if (repos.preferences.get().onboardedAt) return false;
+  const tr = (en: string, ru: string) => (language === 'ru' ? ru : en);
 
   completeOnboarding(
     repos,
     {
-      name: 'Emma',
+      name: tr('Emma', 'Эмма'),
       language,
       interests: ['university', 'graphicDesign', 'wellness'],
       weekStart: 1,
@@ -51,51 +55,63 @@ export function seedDemoData(
       categoryId,
     });
   };
-  timed('Typography lecture notes review', '09:00', 60, university);
-  timed('Layout session: magazine spread', '12:30', 90, design);
-  timed('Call with the printer', '15:30', 15, null);
+  timed(
+    tr('Typography lecture notes review', 'Повторить лекцию по типографике'),
+    '09:00',
+    60,
+    university,
+  );
+  timed(tr('Layout session: magazine spread', 'Вёрстка: разворот журнала'), '12:30', 90, design);
+  timed(tr('Call with the printer', 'Звонок в типографию'), '15:30', 15, null);
 
   const done = repos.tasks.create({
-    title: 'Finish moodboard',
+    title: tr('Finish moodboard', 'Закончить мудборд'),
     date: today,
     categoryId: design,
     sortOrder: 0,
   });
   repos.tasks.complete(done.id);
   repos.tasks.create({
-    title: 'Review lecture notes',
+    title: tr('Review lecture notes', 'Перечитать конспект'),
     date: today,
     categoryId: university,
     sortOrder: 1,
   });
   repos.tasks.create({
-    title: 'Send project proposal',
+    title: tr('Send project proposal', 'Отправить предложение по проекту'),
     date: today,
     priority: 'high',
     sortOrder: 2,
   });
   repos.tasks.create({
-    title: 'Buy printing paper',
+    title: tr('Buy printing paper', 'Купить бумагу для печати'),
     description: 'Hahnemühle 180gsm',
     date: today,
     sortOrder: 3,
   });
-  repos.tasks.create({ title: 'Plan the portfolio shoot', date: addDays(today, 1) });
-  repos.tasks.create({ title: 'Look for a summer course' });
+  repos.tasks.create({
+    title: tr('Plan the portfolio shoot', 'Спланировать съёмку портфолио'),
+    date: addDays(today, 1),
+  });
+  repos.tasks.create({ title: tr('Look for a summer course', 'Найти летний курс') });
 
   const start = addDays(today, -20);
   const water = repos.habits.create({
-    name: 'Water',
+    name: tr('Water', 'Вода'),
     icon: 'water',
     color: 'misty',
     trackingType: 'count',
     targetQuantity: 8,
-    unit: 'glasses',
+    unit: tr('glasses', 'стаканов'),
     startDate: start,
   });
-  const read = repos.habits.create({ name: 'Read 20p', icon: 'book', startDate: start });
+  const read = repos.habits.create({
+    name: tr('Read 20p', 'Читать 20 страниц'),
+    icon: 'book',
+    startDate: start,
+  });
   const sketch = repos.habits.create({
-    name: 'Sketch',
+    name: tr('Sketch', 'Скетчи'),
     icon: 'pencil',
     color: 'rosewood',
     trackingType: 'duration',
@@ -103,14 +119,14 @@ export function seedDemoData(
     startDate: start,
   });
   const french = repos.habits.create({
-    name: 'French',
+    name: tr('French', 'Французский'),
     icon: 'sparkles',
     frequencyType: 'weekdays',
     weekdays: 0b0111110,
     startDate: start,
   });
   repos.habits.create({
-    name: 'Journal',
+    name: tr('Journal', 'Дневник'),
     icon: 'moon',
     frequencyType: 'times_per_week',
     timesPerWeek: 3,
@@ -128,12 +144,17 @@ export function seedDemoData(
   repos.habitLogs.set({ habitId: read.id, logDate: today, quantity: 1 });
   repos.habitLogs.set({ habitId: french.id, logDate: today, quantity: 1 });
 
-  seedFinance(repos, today);
+  seedFinance(repos, today, tr);
+  seedShowcase(repos, today, language, deviceTimeZone());
   return true;
 }
 
 /** Finance demo (approved design 22-finance): a month of transactions, a budget, a savings goal. */
-function seedFinance(repos: Repositories, today: Day): void {
+function seedFinance(
+  repos: Repositories,
+  today: Day,
+  tr: (en: string, ru: string) => string,
+): void {
   ensureFinanceCategories(repos);
   const byIcon = (scope: 'income' | 'expense', icon: string) =>
     repos.categories.list(scope).find((c) => c.icon === icon)?.id ?? null;
@@ -153,20 +174,26 @@ function seedFinance(repos: Repositories, today: Day): void {
       description,
       paymentMethod,
     });
-  expense(1, 850, 'food', 'Café Lune', 'cash');
-  expense(3, 3200, 'education', 'Art supplies', 'card');
-  expense(4, 1840, 'transport', 'Metro card', 'card');
-  expense(9, 4500, 'fashion', 'Vintage scarf', 'card');
-  expense(12, 2600, 'food', 'Groceries', 'card');
+  expense(1, 850, 'food', tr('Café Lune', 'Кафе «Луна»'), 'cash');
+  expense(3, 3200, 'education', tr('Art supplies', 'Материалы для рисования'), 'card');
+  expense(4, 1840, 'transport', tr('Metro card', 'Проездной'), 'card');
+  expense(9, 4500, 'fashion', tr('Vintage scarf', 'Винтажный шарф'), 'card');
+  expense(12, 2600, 'food', tr('Groceries', 'Продукты'), 'card');
   for (let m = 1; m <= 5; m++) {
-    expense(30 * m + 2, 22000 + m * 1500, 'housing', 'Studio rent share', 'card');
+    expense(
+      30 * m + 2,
+      22000 + m * 1500,
+      'housing',
+      tr('Studio rent share', 'Доля аренды студии'),
+      'card',
+    );
     repos.transactions.create({
       kind: 'income',
       amountMinor: 70000 + m * 2500,
       currency: 'EUR',
       occurredOn: addDays(today, -30 * m - 1),
       categoryId: byIcon('income', 'freelance'),
-      description: 'Freelance',
+      description: tr('Freelance', 'Фриланс'),
       paymentMethod: 'bank_transfer',
     });
   }
@@ -176,7 +203,7 @@ function seedFinance(repos: Repositories, today: Day): void {
     currency: 'EUR',
     occurredOn: addDays(today, -1),
     categoryId: byIcon('income', 'freelance'),
-    description: 'Freelance — logo design',
+    description: tr('Freelance — logo design', 'Фриланс: логотип'),
     paymentMethod: 'card',
   });
   repos.recurring.create({
@@ -203,7 +230,7 @@ function seedFinance(repos: Repositories, today: Day): void {
     startMonth: today.slice(0, 7),
   });
   const paris = repos.savings.create({
-    name: 'Summer in Paris',
+    name: tr('Summer in Paris', 'Лето в Париже'),
     targetMinor: 200000,
     currency: 'EUR',
     deadline: addDays(today, 90),

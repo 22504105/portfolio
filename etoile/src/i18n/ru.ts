@@ -1173,6 +1173,7 @@ export const ru = {
     tasks: 'Задачи',
     tasksMeta: 'Выполнено {{done}} из {{total}}',
     tasksEmpty: 'Задач пока нет — чего хочется добиться сегодня?',
+    tasksInSchedule: 'Сегодняшние задачи со временем — в «Расписании».',
     addFirstTask: 'Добавить первую задачу',
     addTask: 'Добавить задачу на сегодня…',
     taskCompleted: 'Задача выполнена',

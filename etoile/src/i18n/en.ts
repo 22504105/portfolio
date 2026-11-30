@@ -1114,6 +1114,7 @@ export const en = {
     tasks: 'Tasks',
     tasksMeta: '{{done}} of {{total}} completed',
     tasksEmpty: 'No tasks yet — what would you like to achieve today?',
+    tasksInSchedule: 'Today’s tasks have a time — see Schedule.',
     addFirstTask: 'Add your first task',
     addTask: 'Add task to today…',
     taskCompleted: 'Task completed',

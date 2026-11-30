@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { useAuth } from '@/account/AuthProvider';
 import { Button, SectionHeader, Text, useToast } from '@/components/ui';
 import { useDatabase } from '@/db/DatabaseProvider';
 import { prepareDemoDatabase } from '@/db/demo';
@@ -15,6 +16,7 @@ export function DemoDataSection() {
   const styles = useStyles();
   const toast = useToast();
   const { owner, switchOwner } = useDatabase();
+  const { user } = useAuth();
   const inDemo = owner.kind === 'demo';
 
   return (
@@ -28,7 +30,8 @@ export function DemoDataSection() {
         variant="secondary"
         onPress={() => {
           if (inDemo) {
-            switchOwner({ kind: 'guest' });
+            // Back to the signed-in account's own file, not the guest one.
+            switchOwner(user ? { kind: 'user', userId: user.id } : { kind: 'guest' });
             toast({ message: t('demo.left') });
           } else {
             prepareDemoDatabase();

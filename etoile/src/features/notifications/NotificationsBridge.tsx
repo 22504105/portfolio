@@ -27,7 +27,9 @@ const IGNORED = new Set([
  * tapped.
  */
 export function NotificationsBridge() {
-  const { db, repos } = useDatabase();
+  const { db, repos, owner } = useDatabase();
+  // Demo records must never ring on the phone.
+  const demo = owner.kind === 'demo';
   const prefs = usePreferences();
   const prefsRef = useRef(prefs);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -41,7 +43,7 @@ export function NotificationsBridge() {
     let alive = true;
     const run = async () => {
       const p = prefsRef.current;
-      if (!p || running.current || !alive) return;
+      if (demo || !p || running.current || !alive) return;
       running.current = true;
       try {
         const r = await reconcileNotifications(db, repos, p, deviceTimeZone());
@@ -84,7 +86,7 @@ export function NotificationsBridge() {
       tap.remove();
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [db, repos]);
+  }, [db, repos, demo]);
 
   // Channel names are localized. This bridge sits outside PreferencesBridge (no remount on a
   // language change), and at start-up the stored language arrives while channels are still being
@@ -97,12 +99,12 @@ export function NotificationsBridge() {
 
   // Preferences (quiet hours, privacy) also change the plan.
   useEffect(() => {
-    if (!prefs) return;
+    if (demo || !prefs) return;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       reconcileNotifications(db, repos, prefs, deviceTimeZone()).catch(() => {});
     }, 1000);
-  }, [prefs, db, repos]);
+  }, [prefs, db, repos, demo]);
 
   return null;
 }

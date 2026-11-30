@@ -187,9 +187,12 @@ export function TasksSection({
   onToggle,
   categoryName,
   inboxCount = 0,
+  scheduledCount = 0,
 }: {
   tasks: Task[];
   inboxCount?: number;
+  /** Timed tasks of today: they are shown in Schedule, so this list may be empty without them. */
+  scheduledCount?: number;
   onToggle: TaskRowProps['onToggle'];
   categoryName: (id: string | null) => string | undefined;
 }) {
@@ -201,7 +204,20 @@ export function TasksSection({
         title={t('today.tasks')}
         meta={tasks.length ? t('today.tasksMeta', { done, total: tasks.length }) : undefined}
       />
-      {tasks.length === 0 ? (
+      {tasks.length === 0 && scheduledCount > 0 ? (
+        <View style={styles.quietEmpty} testID="today-tasks-scheduled">
+          <Text variant="body" color="textSecondary" align="center">
+            {t('today.tasksInSchedule')}
+          </Text>
+          <Button
+            label={t('today.addTask')}
+            variant="ghost"
+            onPress={addTaskToday}
+            style={styles.center}
+            testID="today-add-task"
+          />
+        </View>
+      ) : tasks.length === 0 ? (
         <View style={styles.quietEmpty} testID="today-tasks-empty">
           <Text variant="body" color="textSecondary" align="center">
             {t('today.tasksEmpty')}
