@@ -94,6 +94,25 @@ describe('TasksSection', () => {
     });
   });
 
+  it('does not claim there are no tasks when today has timed ones (they are in Schedule)', async () => {
+    await renderThemed(
+      <TasksSection
+        tasks={[]}
+        scheduledCount={1}
+        onToggle={jest.fn()}
+        categoryName={() => undefined}
+      />,
+    );
+    expect(screen.queryByText('No tasks yet — what would you like to achieve today?')).toBeNull();
+    expect(screen.queryByTestId('today-add-first-task')).toBeNull();
+    expect(screen.getByTestId('today-tasks-scheduled')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('today-add-task'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/create/[kind]',
+      params: { kind: 'task', date: 'today' },
+    });
+  });
+
   it('completes a task from its circle and shows high priority as a chip', async () => {
     const onToggle = jest.fn();
     await renderThemed(

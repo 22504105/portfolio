@@ -580,3 +580,13 @@ categories through the polyfill.
   a reminder shows a short hint with the same action (once per app run).
 - `shouldAskBackgroundWork` (domain, tested), `askBackgroundWorkOnce` (services/battery.ts, flag
   `background_work_asked` in `app_meta`), called from `NotificationsBridge`.
+
+## D-050 — Demo that stays open (2026-11-30)
+
+- The owner wanted to see the app filled. Real accounts sync, so demo records stay in the separate
+  demo file (development builds only). `EXPO_PUBLIC_START_IN_DEMO=ru|en` opens it filled on the first
+  start; the choice is remembered (`src/db/demo/mode.ts`) until "Back to your data". Raising
+  `SEED_VERSION` recreates the demo file only. Sync and notifications are off in the demo.
+- `EXPO_PUBLIC_*` values are inlined in the bundle and Gradle does not track them: run
+  `app:createBundleReleaseJsAndAssets --rerun` when the environment changes, and check that a
+  production APK's bundle does not contain `dev-demo-load`.

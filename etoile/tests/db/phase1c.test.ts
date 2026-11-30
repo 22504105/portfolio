@@ -227,4 +227,22 @@ describe('demo data (development only)', () => {
     expect(completion!.planned).toBeGreaterThan(completion!.done);
     expect(completion!.done).toBeGreaterThan(0);
   });
+
+  it('fills every section, in Russian too', () => {
+    const { db } = createTestDb();
+    const { repos } = createTestContext(db, 'demo');
+    const today = '2026-11-30';
+    seedDemoData(repos, today, labels, '2026-11-30T08:00:00.000Z', 'ru');
+    expect(repos.projects.list()).toHaveLength(3);
+    expect(repos.notes.list()).toHaveLength(3);
+    expect(repos.journal.list()).toHaveLength(4);
+    expect(repos.ideas.list()).toHaveLength(3);
+    const money = repos.transactions.list({}, 1000);
+    expect(money.length).toBeGreaterThan(60);
+    expect(money.some((x) => x.kind === 'income' && x.description === 'Зарплата')).toBe(true);
+    expect(money.every((x) => x.occurredOn <= today)).toBe(true);
+    expect(repos.tasks.listForDay(today).some((x) => x.title === 'Продукты на выходные')).toBe(
+      true,
+    );
+  });
 });
