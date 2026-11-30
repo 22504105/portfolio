@@ -5,6 +5,7 @@ import { useAuth } from '@/account/AuthProvider';
 import { Button, SectionHeader, Text, useToast } from '@/components/ui';
 import { useDatabase } from '@/db/DatabaseProvider';
 import { prepareDemoDatabase } from '@/db/demo';
+import { rememberDemoMode } from '@/db/demo/mode';
 import { t } from '@/i18n';
 import { makeStyles } from '@/theme';
 
@@ -29,6 +30,7 @@ export function DemoDataSection() {
         label={inDemo ? t('demo.leave') : t('demo.load')}
         variant="secondary"
         onPress={() => {
+          rememberDemoMode(!inDemo);
           if (inDemo) {
             // Back to the signed-in account's own file, not the guest one.
             switchOwner(user ? { kind: 'user', userId: user.id } : { kind: 'guest' });

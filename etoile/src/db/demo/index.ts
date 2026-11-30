@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 
 import { localDay } from '@/domain/dates';
-import { i18n, t } from '@/i18n';
+import { i18n } from '@/i18n';
 
 import { openAppDatabase } from '../client';
 import { createRepositories } from '../repositories';
@@ -12,7 +12,10 @@ import { seedDemoData } from './seed';
  * Prepares `etoile-demo.db` (development builds only, SPEC §19.4): opens the demo file on its own,
  * seeds it once, closes it. The caller then switches the app to the demo owner.
  */
-export function prepareDemoDatabase(): void {
+export function prepareDemoDatabase(
+  language: 'en' | 'ru' = i18n.language === 'ru' ? 'ru' : 'en',
+): void {
+  const t = i18n.getFixedT(language);
   const opened = openAppDatabase({ kind: 'demo' });
   try {
     const repos = createRepositories({
@@ -29,7 +32,7 @@ export function prepareDemoDatabase(): void {
         habit: (key) => t(`categories.habit.${key}`),
       },
       new Date().toISOString(),
-      i18n.language === 'ru' ? 'ru' : 'en',
+      language,
     );
   } finally {
     opened.close();

@@ -37,6 +37,13 @@ export function removeFileWhenClosed(owner: DbOwner): void {
   filesToRemove.add(dbFileName(owner));
 }
 
+// Development builds only; the require is removed from the release bundle (SPEC §19.4).
+const demoMode: typeof import('./demo/mode') | null =
+  __DEV__ || process.env.EXPO_PUBLIC_APP_ENV === 'development'
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('./demo/mode')
+    : null;
+
 type OpenState = { owner: DbOwner; opened: OpenedDatabase } | { owner: DbOwner; error: unknown };
 
 function open(owner: DbOwner): OpenState {
@@ -65,7 +72,9 @@ export function DatabaseProvider({
   owner?: DbOwner;
   children: ReactNode;
 }) {
-  const [state, setState] = useState<OpenState>(() => open(accountOwner));
+  const [state, setState] = useState<OpenState>(() =>
+    open(demoMode?.startInDemo() ? { kind: 'demo' } : accountOwner),
+  );
 
   const switchOwner = useCallback((owner: DbOwner) => setState(open(owner)), []);
 
